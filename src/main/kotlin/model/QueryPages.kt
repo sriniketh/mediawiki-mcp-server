@@ -27,6 +27,8 @@ data class QueryPage(
     val missing: Boolean = false,
     @SerialName("invalidreason")
     val invalidReason: String? = null,
+    @SerialName("canonicalurl")
+    val canonicalUrl: String? = null,
     val extract: String? = null,
     val categories: List<TitleReference> = emptyList(),
     val links: List<TitleReference> = emptyList()

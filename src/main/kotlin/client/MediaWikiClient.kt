@@ -50,6 +50,7 @@ import kotlinx.serialization.json.jsonPrimitive
 interface MediaWikiClient {
     suspend fun handleSearch(query: String, limit: Int): Result<List<WikiPage>>
     suspend fun handleGetPageContent(pageTitle: String, section: Int? = null): Result<PageContent>
+    suspend fun handleGetPageUrl(pageTitle: String): Result<String>
     suspend fun handleGetPageSections(pageTitle: String): Result<PageSections>
     suspend fun handleGetPageSummary(pageTitle: String): Result<PageSummary>
     suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>>
@@ -131,6 +132,19 @@ class MediaWikiClientImpl(
             response.parse
         }.onFailure { error ->
             logger.error(error) { "Failed to fetch content for page title: '$pageTitle', error: ${error.message}" }
+        }
+    }
+
+    override suspend fun handleGetPageUrl(pageTitle: String): Result<String> {
+        logger.info { "Fetching URL for page title: '$pageTitle'" }
+        return runCatching {
+            val page = fetchPage(pageTitle) {
+                parameter("prop", "info")
+                parameter("inprop", "url")
+            }
+            checkNotNull(page.canonicalUrl) { "The wiki returned no URL for the page '${page.title}'." }
+        }.onFailure { error ->
+            logger.error(error) { "Failed to fetch URL for page title: '$pageTitle', error: ${error.message}" }
         }
     }
 
