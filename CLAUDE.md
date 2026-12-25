@@ -29,13 +29,16 @@ src/main/kotlin/
 │       ├── FindPageTitlesTool.kt  # find_page_titles tool definition
 │       ├── GetPageContentTool.kt  # get_page_content tool definition
 │       ├── GetPageSectionsTool.kt # get_page_sections tool definition
-│       └── GetPageSummaryTool.kt  # get_page_summary tool definition
+│       ├── GetPageSummaryTool.kt  # get_page_summary tool definition
+│       ├── GetPageCategoriesTool.kt # get_page_categories tool definition
+│       └── GetCategoryMembersTool.kt # get_category_members tool definition
 ├── model/
 │   ├── SearchWiki.kt              # Search request/response models
 │   ├── FindPageTitles.kt          # Title lookup request/response models
 │   ├── GetPageContent.kt          # Page content request/response models
 │   ├── GetPageSections.kt         # Page sections request/response models
 │   ├── GetPageSummary.kt          # Page summary request/response models
+│   ├── Categories.kt              # Category request/response models
 │   └── QueryPages.kt              # Shared response model for action=query on given titles
 └── utils/
     ├── BuildConfigProvider.kt     # App version from gradle buildConfig

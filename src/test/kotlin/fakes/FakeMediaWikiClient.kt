@@ -1,6 +1,8 @@
 package fakes
 
 import com.sriniketh.client.MediaWikiClient
+import com.sriniketh.model.CategoryMembers
+import com.sriniketh.model.PageCategories
 import com.sriniketh.model.PageContent
 import com.sriniketh.model.PageSections
 import com.sriniketh.model.PageSummary
@@ -14,10 +16,14 @@ class FakeMediaWikiClient : MediaWikiClient {
     private var pageSectionsResult: Result<PageSections>? = null
     private var pageSummaryResult: Result<PageSummary>? = null
     private var pageTitlesResult: Result<List<PageTitle>>? = null
+    private var categoryMembersResult: Result<CategoryMembers>? = null
+    private var pageCategoriesResult: Result<PageCategories>? = null
 
     var requestedSection: Int? = null
         private set
     var requestedLimit: Int? = null
+        private set
+    var requestedCursor: String? = null
         private set
 
     fun setSearchResults(result: Result<List<WikiPage>>) {
@@ -38,6 +44,14 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     fun setPageTitlesResult(result: Result<List<PageTitle>>) {
         pageTitlesResult = result
+    }
+
+    fun setCategoryMembersResult(result: Result<CategoryMembers>) {
+        categoryMembersResult = result
+    }
+
+    fun setPageCategoriesResult(result: Result<PageCategories>) {
+        pageCategoriesResult = result
     }
 
     override suspend fun handleSearch(query: String, limit: Int): Result<List<WikiPage>> {
@@ -69,5 +83,19 @@ class FakeMediaWikiClient : MediaWikiClient {
     override suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>> {
         requestedLimit = limit
         return pageTitlesResult ?: Result.success(emptyList())
+    }
+
+    override suspend fun handleGetCategoryMembers(
+        category: String,
+        limit: Int,
+        cursor: String?
+    ): Result<CategoryMembers> {
+        requestedLimit = limit
+        requestedCursor = cursor
+        return categoryMembersResult ?: Result.success(CategoryMembers(members = emptyList()))
+    }
+
+    override suspend fun handleGetPageCategories(pageTitle: String): Result<PageCategories> {
+        return pageCategoriesResult ?: Result.success(PageCategories(title = pageTitle, categories = emptyList()))
     }
 }
