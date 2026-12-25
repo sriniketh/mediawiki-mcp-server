@@ -1,6 +1,5 @@
 package com.sriniketh.client
 
-import com.sriniketh.model.BacklinksResult
 import com.sriniketh.model.CategoryMembers
 import com.sriniketh.model.CategoryMembersResult
 import com.sriniketh.model.GetPageContentParsedResult
@@ -280,19 +279,19 @@ class MediaWikiClientImpl(
     ): Result<PageBacklinks> {
         logger.info { "Fetching backlinks for page title: '$pageTitle' with limit: $limit" }
         return runCatching {
-            val response = fetch<BacklinksResult> {
-                parameter("action", "query")
-                parameter("list", "backlinks")
-                parameter("bltitle", pageTitle)
-                parameter("blnamespace", 0)
-                parameter("blfilterredir", "nonredirects")
-                parameter("bllimit", limit)
-                parameter("blcontinue", cursor)
-                parameter("formatversion", 2)
+            val response = fetchPages(pageTitle) {
+                parameter("prop", "linkshere")
+                parameter("lhprop", "title")
+                parameter("lhnamespace", 0)
+                parameter("lhshow", "!redirect")
+                parameter("lhlimit", limit)
+                parameter("lhcontinue", cursor)
             }
+            val page = response.singlePage(pageTitle)
             PageBacklinks(
-                backlinks = response.query.backlinks.map { it.title },
-                nextCursor = response.continuation?.blcontinue
+                title = page.title,
+                backlinks = page.linksHere.map { it.title },
+                nextCursor = response.continuation?.lhcontinue
             )
         }.onSuccess { result ->
             logger.info { "Fetched ${result.backlinks.size} backlinks for page title: '$pageTitle'" }

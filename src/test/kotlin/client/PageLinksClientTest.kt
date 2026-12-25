@@ -26,6 +26,7 @@ class PageLinksClientTest {
         assertEquals(PageLinks("Salmon", listOf("2 Willow Lane", "Abigail"), nextCursor = "2472|0|Acorn"), result)
         val request = api.requests.single()
         assertEquals("links", request["prop"])
+        assertEquals("true", request["redirects"])
         assertEquals("0", request["plnamespace"])
         assertEquals("2", request["pllimit"])
         assertFalse(request.contains("plcontinue"))
@@ -58,43 +59,53 @@ class PageLinksClientTest {
     }
 
     @Test
-    fun `handleGetPageBacklinks returns the linking pages and the cursor of the next page`() = runTest {
+    fun `handleGetPageBacklinks returns the pages linking to the redirect target and the next cursor`() = runTest {
         val api = FakeMediaWikiApi(
             """
-            {"batchcomplete":true,"continue":{"blcontinue":"0|255","continue":"-||"},
-             "query":{"backlinks":[{"pageid":208,"ns":0,"title":"Fish"},{"pageid":209,"ns":0,"title":"Quests"}]}}
+            {"continue":{"lhcontinue":"1081","continue":"||"},
+             "query":{"redirects":[{"from":"PacmanFAQ","to":"Pacman"}],
+              "pages":[{"pageid":1577,"ns":0,"title":"Pacman","linkshere":[
+                {"ns":0,"title":"Frequently asked questions"},{"ns":0,"title":"Cursor themes"}]}]}}
             """
         )
 
-        val result = api.client.handleGetPageBacklinks("Salmon", limit = 2, cursor = null).getOrThrow()
+        val result = api.client.handleGetPageBacklinks("PacmanFAQ", limit = 2, cursor = null).getOrThrow()
 
-        assertEquals(PageBacklinks(listOf("Fish", "Quests"), nextCursor = "0|255"), result)
+        assertEquals(
+            PageBacklinks("Pacman", listOf("Frequently asked questions", "Cursor themes"), nextCursor = "1081"),
+            result
+        )
         val request = api.requests.single()
-        assertEquals("query", request["action"])
-        assertEquals("backlinks", request["list"])
-        assertEquals("Salmon", request["bltitle"])
-        assertEquals("0", request["blnamespace"])
-        assertEquals("nonredirects", request["blfilterredir"])
-        assertEquals("2", request["bllimit"])
-        assertFalse(request.contains("blcontinue"))
+        assertEquals("PacmanFAQ", request["titles"])
+        assertEquals("true", request["redirects"])
+        assertEquals("linkshere", request["prop"])
+        assertEquals("title", request["lhprop"])
+        assertEquals("0", request["lhnamespace"])
+        assertEquals("!redirect", request["lhshow"])
+        assertEquals("2", request["lhlimit"])
+        assertFalse(request.contains("lhcontinue"))
     }
 
     @Test
     fun `handleGetPageBacklinks sends the cursor and returns none on the last page`() = runTest {
-        val api = FakeMediaWikiApi("""{"batchcomplete":true,"query":{"backlinks":[]}}""")
+        val api = FakeMediaWikiApi(
+            """{"batchcomplete":true,"query":{"pages":[{"pageid":1577,"ns":0,"title":"Pacman"}]}}"""
+        )
 
-        val result = api.client.handleGetPageBacklinks("Salmon", 2, cursor = "0|255").getOrThrow()
+        val result = api.client.handleGetPageBacklinks("Pacman", 2, cursor = "1081").getOrThrow()
 
-        assertEquals("0|255", api.requests.single()["blcontinue"])
-        assertEquals(PageBacklinks(emptyList(), nextCursor = null), result)
+        assertEquals("1081", api.requests.single()["lhcontinue"])
+        assertEquals(PageBacklinks("Pacman", emptyList(), nextCursor = null), result)
     }
 
     @Test
-    fun `handleGetPageBacklinks fails with the message reported by the API`() = runTest {
-        val api = FakeMediaWikiApi("""{"error":{"code":"invalidtitle","info":"Bad title \"a[b\".","docref":""}}""")
+    fun `handleGetPageBacklinks fails when the page does not exist`() = runTest {
+        val api = FakeMediaWikiApi(
+            """{"batchcomplete":true,"query":{"pages":[{"ns":0,"title":"Nope","missing":true}]}}"""
+        )
 
-        val result = api.client.handleGetPageBacklinks("a[b", 2, cursor = null)
+        val result = api.client.handleGetPageBacklinks("Nope", 2, cursor = null)
 
-        assertEquals("Bad title \"a[b\".", result.exceptionOrNull()?.message)
+        assertEquals("The page 'Nope' doesn't exist.", result.exceptionOrNull()?.message)
     }
 }

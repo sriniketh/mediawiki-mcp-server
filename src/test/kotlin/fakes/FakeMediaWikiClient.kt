@@ -121,6 +121,7 @@ class FakeMediaWikiClient : MediaWikiClient {
     }
 
     override suspend fun handleGetPageLinks(pageTitle: String, limit: Int, cursor: String?): Result<PageLinks> {
+        requestedPageTitle = pageTitle
         requestedLimit = limit
         requestedCursor = cursor
         return pageLinksResult ?: Result.success(PageLinks(title = pageTitle, links = emptyList()))
@@ -131,8 +132,9 @@ class FakeMediaWikiClient : MediaWikiClient {
         limit: Int,
         cursor: String?
     ): Result<PageBacklinks> {
+        requestedPageTitle = pageTitle
         requestedLimit = limit
         requestedCursor = cursor
-        return pageBacklinksResult ?: Result.success(PageBacklinks(backlinks = emptyList()))
+        return pageBacklinksResult ?: Result.success(PageBacklinks(title = pageTitle, backlinks = emptyList()))
     }
 }

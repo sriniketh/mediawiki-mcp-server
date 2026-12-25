@@ -20,7 +20,7 @@ class GetPageBacklinksTool(
             properties = buildJsonObject {
                 put("page_title", buildJsonObject {
                     put("type", "string")
-                    put("description", "The exact title of the ${envConfigProvider.wikiName()} page, not of a redirect to it")
+                    put("description", "The exact title of the ${envConfigProvider.wikiName()} page")
                 })
                 put("limit", buildJsonObject {
                     put("type", "integer")
@@ -38,9 +38,13 @@ class GetPageBacklinksTool(
         ),
         outputSchema = ToolSchema(
             properties = buildJsonObject {
+                put("title", buildJsonObject {
+                    put("type", "string")
+                    put("description", "The title of the ${envConfigProvider.wikiName()} page")
+                })
                 put("backlinks", buildJsonObject {
                     put("type", "array")
-                    put("description", "Titles of the articles that link to the page. Empty when there are none or the page doesn't exist")
+                    put("description", "Titles of the articles that link to the page")
                     put("items", buildJsonObject {
                         put("type", "string")
                     })
@@ -50,7 +54,7 @@ class GetPageBacklinksTool(
                     put("description", "Pass as cursor to get more backlinks. Absent when there are no more")
                 })
             },
-            required = listOf("backlinks")
+            required = listOf("title", "backlinks")
         ),
         annotations = null
     )

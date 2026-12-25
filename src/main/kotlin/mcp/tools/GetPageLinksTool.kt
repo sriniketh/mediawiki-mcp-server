@@ -43,7 +43,7 @@ class GetPageLinksTool(
                 })
                 put("links", buildJsonObject {
                     put("type", "array")
-                    put("description", "Titles of the linked articles, in alphabetical order. Some may not exist yet")
+                    put("description", "Titles of the linked articles, sorted with uppercase before lowercase. Some may not exist yet")
                     put("items", buildJsonObject {
                         put("type", "string")
                     })
