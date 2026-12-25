@@ -12,7 +12,8 @@ client for HTTP requests.
 ## Tools available
 
 - `search_wiki`: Search for pages on the wiki
-- `get_page_content`: Retrieve the content of a specific page
+- `get_page_content`: Retrieve the content of a specific page, or of a single section of it
+- `get_page_sections`: List the sections of a specific page
 
 ## Build Steps
 

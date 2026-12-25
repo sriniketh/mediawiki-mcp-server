@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GetPageContentInput(
     @SerialName("page_title")
-    val title: String
+    val title: String,
+    val section: Int? = null
 )
 
 @Serializable

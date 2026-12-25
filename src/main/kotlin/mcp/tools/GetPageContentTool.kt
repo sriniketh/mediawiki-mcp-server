@@ -14,12 +14,21 @@ class GetPageContentTool(
     override fun createTool(): Tool = Tool(
         name = "get_page_content",
         title = "Get Wiki Page Content",
-        description = "Get the full content of a specific ${envConfigProvider.wikiName()} page",
+        description = "Get the content of a specific ${envConfigProvider.wikiName()} page, or of a single section of it",
         inputSchema = ToolSchema(
             properties = buildJsonObject {
                 put("page_title", buildJsonObject {
                     put("type", "string")
                     put("description", "The exact title of the ${envConfigProvider.wikiName()} page to retrieve")
+                })
+                put("section", buildJsonObject {
+                    put("type", "integer")
+                    put("minimum", 0)
+                    put(
+                        "description",
+                        "Index of the section to return, from get_page_sections. Includes its subsections. " +
+                            "0 is the lead before the first heading. Omit for the full page"
+                    )
                 })
             },
             required = listOf("page_title")
@@ -32,7 +41,7 @@ class GetPageContentTool(
                 })
                 put("content", buildJsonObject {
                     put("type", "string")
-                    put("description", "The full text content of the page (HTML stripped)")
+                    put("description", "The text content of the page or section (HTML stripped)")
                 })
                 put("url", buildJsonObject {
                     put("type", "string")
