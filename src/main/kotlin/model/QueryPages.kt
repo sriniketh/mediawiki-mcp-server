@@ -1,0 +1,24 @@
+package com.sriniketh.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** Response to `action=query` for given titles, with `formatversion=2`. */
+@Serializable
+data class QueryPagesResult(
+    val query: QueryPages = QueryPages()
+)
+
+@Serializable
+data class QueryPages(
+    val pages: List<QueryPage> = emptyList()
+)
+
+@Serializable
+data class QueryPage(
+    val title: String,
+    val missing: Boolean = false,
+    @SerialName("invalidreason")
+    val invalidReason: String? = null,
+    val extract: String? = null
+)

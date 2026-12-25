@@ -5,6 +5,9 @@ import com.sriniketh.model.GetPageSectionsParsedResult
 import com.sriniketh.model.PageContent
 import com.sriniketh.model.PageSection
 import com.sriniketh.model.PageSections
+import com.sriniketh.model.PageSummary
+import com.sriniketh.model.QueryPage
+import com.sriniketh.model.QueryPagesResult
 import com.sriniketh.model.SearchWikiResult
 import com.sriniketh.model.WikiPage
 import com.sriniketh.utils.BuildConfigProvider
@@ -12,6 +15,7 @@ import com.sriniketh.utils.BuildConfigProviderImpl
 import com.sriniketh.utils.EnvConfigProvider
 import com.sriniketh.utils.EnvConfigProviderImpl
 import com.sriniketh.utils.cleanHtmlContent
+import com.sriniketh.utils.cleanIntroduction
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -38,6 +42,7 @@ interface MediaWikiClient {
     suspend fun handleSearch(query: String, limit: Int): Result<List<WikiPage>>
     suspend fun handleGetPageContent(pageTitle: String, section: Int? = null): Result<PageContent>
     suspend fun handleGetPageSections(pageTitle: String): Result<PageSections>
+    suspend fun handleGetPageSummary(pageTitle: String): Result<PageSummary>
 }
 
 class MediaWikiClientImpl(
@@ -142,6 +147,40 @@ class MediaWikiClientImpl(
         }.onFailure { error ->
             logger.error(error) { "Failed to fetch sections for page title: '$pageTitle', error: ${error.message}" }
         }
+    }
+
+    override suspend fun handleGetPageSummary(pageTitle: String): Result<PageSummary> {
+        logger.info { "Fetching summary for page title: '$pageTitle'" }
+        return runCatching {
+            val page = fetchPage(pageTitle) {
+                parameter("prop", "extracts")
+                parameter("exintro", true)
+                parameter("explaintext", true)
+            }
+            // Extracts come from an extension that not every wiki has. They leave out some page layouts, and on some
+            // wikis lists too, so a disambiguation page is cut off at "Mario can refer to one of the following:".
+            val summary = page.extract?.trim()?.takeUnless { it.isEmpty() || it.endsWith(":") }
+                ?: handleGetPageContent(page.title, section = 0).getOrThrow().text["*"].orEmpty().cleanIntroduction()
+            PageSummary(title = page.title, summary = summary)
+        }.onSuccess {
+            logger.info { "Successfully fetched summary for page title: '$pageTitle'" }
+        }.onFailure { error ->
+            logger.error(error) { "Failed to fetch summary for page title: '$pageTitle', error: ${error.message}" }
+        }
+    }
+
+    private suspend fun fetchPage(pageTitle: String, parameters: HttpRequestBuilder.() -> Unit): QueryPage {
+        val pages = fetch<QueryPagesResult> {
+            parameter("action", "query")
+            parameter("titles", pageTitle)
+            parameter("redirects", true)
+            parameter("formatversion", 2)
+            parameters()
+        }.query.pages
+        val page = pages.singleOrNull() ?: error("'$pageTitle' is not the title of a single page on this wiki.")
+        page.invalidReason?.let { error(it) }
+        check(!page.missing) { "The page '${page.title}' doesn't exist." }
+        return page
     }
 
     private suspend inline fun <reified T> fetch(crossinline parameters: HttpRequestBuilder.() -> Unit): T {

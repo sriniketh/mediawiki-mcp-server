@@ -3,6 +3,7 @@ package mcp
 import com.sriniketh.mcp.MediaWikiMCPServer
 import com.sriniketh.mcp.tools.GetPageContentTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
+import com.sriniketh.mcp.tools.GetPageSummaryTool
 import com.sriniketh.mcp.tools.MediaWikiTool
 import com.sriniketh.mcp.tools.SearchTool
 import com.sriniketh.model.PageContent
@@ -46,7 +47,7 @@ class MediaWikiMCPServerTest {
             request = ListToolsRequest()
         )
         assertEquals(
-            setOf("search_wiki", "get_page_content", "get_page_sections"),
+            setOf("search_wiki", "get_page_content", "get_page_sections", "get_page_summary"),
             tools.tools.map { it.name }.toSet()
         )
     }
@@ -369,6 +370,7 @@ class MediaWikiMCPServerTest {
             searchTool = fakeSearchTool,
             getPageContentTool = fakeGetPageContentTool,
             getPageSectionsTool = GetPageSectionsTool(envConfigProvider),
+            getPageSummaryTool = GetPageSummaryTool(envConfigProvider),
             envConfigProvider = envConfigProvider,
             buildConfigProvider = FakeBuildConfigProvider()
         )
@@ -388,6 +390,7 @@ class MediaWikiMCPServerTest {
             searchTool = fakeSearchTool,
             getPageContentTool = fakeGetPageContentTool,
             getPageSectionsTool = GetPageSectionsTool(envConfigProvider),
+            getPageSummaryTool = GetPageSummaryTool(envConfigProvider),
             envConfigProvider = envConfigProvider,
             buildConfigProvider = FakeBuildConfigProvider()
         )
