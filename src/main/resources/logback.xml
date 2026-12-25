@@ -1,4 +1,7 @@
 <configuration>
+    <!-- Logback reports its own problems to stdout by default, which would break MCP -->
+    <statusListener class="ch.qos.logback.core.status.OnErrorConsoleStatusListener"/>
+
     <!-- Console appender for stderr for MCP (to maintain compatibility) -->
     <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
         <target>System.err</target>
