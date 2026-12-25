@@ -4,6 +4,7 @@ import com.sriniketh.client.MediaWikiClient
 import com.sriniketh.model.PageContent
 import com.sriniketh.model.PageSections
 import com.sriniketh.model.PageSummary
+import com.sriniketh.model.PageTitle
 import com.sriniketh.model.WikiPage
 
 class FakeMediaWikiClient : MediaWikiClient {
@@ -12,8 +13,11 @@ class FakeMediaWikiClient : MediaWikiClient {
     private var pageContentResult: Result<PageContent>? = null
     private var pageSectionsResult: Result<PageSections>? = null
     private var pageSummaryResult: Result<PageSummary>? = null
+    private var pageTitlesResult: Result<List<PageTitle>>? = null
 
     var requestedSection: Int? = null
+        private set
+    var requestedLimit: Int? = null
         private set
 
     fun setSearchResults(result: Result<List<WikiPage>>) {
@@ -30,6 +34,10 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     fun setPageSummaryResult(result: Result<PageSummary>) {
         pageSummaryResult = result
+    }
+
+    fun setPageTitlesResult(result: Result<List<PageTitle>>) {
+        pageTitlesResult = result
     }
 
     override suspend fun handleSearch(query: String, limit: Int): Result<List<WikiPage>> {
@@ -56,5 +64,10 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     override suspend fun handleGetPageSummary(pageTitle: String): Result<PageSummary> {
         return pageSummaryResult ?: Result.success(PageSummary(title = pageTitle, summary = "Default summary."))
+    }
+
+    override suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>> {
+        requestedLimit = limit
+        return pageTitlesResult ?: Result.success(emptyList())
     }
 }

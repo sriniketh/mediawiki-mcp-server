@@ -6,6 +6,7 @@ import com.sriniketh.model.PageContent
 import com.sriniketh.model.PageSection
 import com.sriniketh.model.PageSections
 import com.sriniketh.model.PageSummary
+import com.sriniketh.model.PageTitle
 import com.sriniketh.model.QueryPage
 import com.sriniketh.model.QueryPagesResult
 import com.sriniketh.model.SearchWikiResult
@@ -32,8 +33,11 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -42,6 +46,7 @@ interface MediaWikiClient {
     suspend fun handleGetPageContent(pageTitle: String, section: Int? = null): Result<PageContent>
     suspend fun handleGetPageSections(pageTitle: String): Result<PageSections>
     suspend fun handleGetPageSummary(pageTitle: String): Result<PageSummary>
+    suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>>
 }
 
 class MediaWikiClientImpl(
@@ -166,6 +171,26 @@ class MediaWikiClientImpl(
         }
     }
 
+    override suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>> {
+        logger.info { "Finding page titles for query: '$query' with limit: $limit" }
+        return runCatching {
+            // The response is an array: [query, titles, descriptions, urls]
+            val response = fetch<JsonArray> {
+                parameter("action", "opensearch")
+                parameter("search", query)
+                parameter("limit", limit)
+                parameter("redirects", "resolve")
+            }
+            response[1].jsonArray.zip(response[3].jsonArray) { title, url ->
+                PageTitle(title = title.jsonPrimitive.content, url = url.jsonPrimitive.content)
+            }
+        }.onSuccess { titles ->
+            logger.info { "Found ${titles.size} page titles for query: '$query'" }
+        }.onFailure { error ->
+            logger.error(error) { "Failed to find page titles for query: '$query', error: ${error.message}" }
+        }
+    }
+
     private suspend fun fetchPage(pageTitle: String, parameters: HttpRequestBuilder.() -> Unit): QueryPage {
         val pages = fetch<QueryPagesResult> {
             parameter("action", "query")
@@ -184,8 +209,8 @@ class MediaWikiClientImpl(
         val response = client.get {
             parameters()
             parameter("format", "json")
-        }.body<JsonObject>()
-        response["error"]?.jsonObject?.let { error ->
+        }.body<JsonElement>()
+        (response as? JsonObject)?.get("error")?.jsonObject?.let { error ->
             throw MediaWikiApiException(
                 code = error.getValue("code").jsonPrimitive.content,
                 info = error.getValue("info").jsonPrimitive.content

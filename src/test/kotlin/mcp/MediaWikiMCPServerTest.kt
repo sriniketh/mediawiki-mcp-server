@@ -1,6 +1,7 @@
 package mcp
 
 import com.sriniketh.mcp.MediaWikiMCPServer
+import com.sriniketh.mcp.tools.FindPageTitlesTool
 import com.sriniketh.mcp.tools.GetPageContentTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
 import com.sriniketh.mcp.tools.GetPageSummaryTool
@@ -47,7 +48,7 @@ class MediaWikiMCPServerTest {
             request = ListToolsRequest()
         )
         assertEquals(
-            setOf("search_wiki", "get_page_content", "get_page_sections", "get_page_summary"),
+            setOf("search_wiki", "get_page_content", "get_page_sections", "get_page_summary", "find_page_titles"),
             tools.tools.map { it.name }.toSet()
         )
     }
@@ -371,6 +372,7 @@ class MediaWikiMCPServerTest {
             getPageContentTool = fakeGetPageContentTool,
             getPageSectionsTool = GetPageSectionsTool(envConfigProvider),
             getPageSummaryTool = GetPageSummaryTool(envConfigProvider),
+            findPageTitlesTool = FindPageTitlesTool(envConfigProvider),
             envConfigProvider = envConfigProvider,
             buildConfigProvider = FakeBuildConfigProvider()
         )
@@ -391,6 +393,7 @@ class MediaWikiMCPServerTest {
             getPageContentTool = fakeGetPageContentTool,
             getPageSectionsTool = GetPageSectionsTool(envConfigProvider),
             getPageSummaryTool = GetPageSummaryTool(envConfigProvider),
+            findPageTitlesTool = FindPageTitlesTool(envConfigProvider),
             envConfigProvider = envConfigProvider,
             buildConfigProvider = FakeBuildConfigProvider()
         )

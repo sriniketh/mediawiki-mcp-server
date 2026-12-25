@@ -12,6 +12,7 @@ client for HTTP requests.
 ## Tools available
 
 - `search_wiki`: Search for pages on the wiki
+- `find_page_titles`: Find the exact titles of pages from the beginning of a title
 - `get_page_content`: Retrieve the content of a specific page, or of a single section of it
 - `get_page_sections`: List the sections of a specific page
 - `get_page_summary`: Retrieve the introduction of a specific page
