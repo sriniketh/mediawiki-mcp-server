@@ -29,7 +29,6 @@ import com.sriniketh.utils.BuildConfigProviderImpl
 import com.sriniketh.utils.EnvConfigProvider
 import com.sriniketh.utils.EnvConfigProviderImpl
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.ktor.http.Url
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
@@ -62,7 +61,7 @@ class MediaWikiMCPServer(
     private val getPageCategoriesTool: MediaWikiTool = GetPageCategoriesTool(),
     private val getPageLinksTool: MediaWikiTool = GetPageLinksTool(),
     private val getPageBacklinksTool: MediaWikiTool = GetPageBacklinksTool(),
-    private val envConfigProvider: EnvConfigProvider = EnvConfigProviderImpl(),
+    envConfigProvider: EnvConfigProvider = EnvConfigProviderImpl(),
     buildConfigProvider: BuildConfigProvider = BuildConfigProviderImpl()
 ) {
 
@@ -125,11 +124,11 @@ class MediaWikiMCPServer(
                     logger.info { "Successfully fetched content for page title: '${input.title}'" }
                     val htmlContent = pageContent.text["*"].orEmpty()
                     val cleanContent = htmlContent.cleanHtmlContent()
-                    val apiUrl = Url(envConfigProvider.apiUrl())
                     val result = GetPageContentOutput(
                         title = pageContent.title,
                         content = cleanContent,
-                        url = "${apiUrl.protocol}://${apiUrl.host}/${pageContent.title.replace(" ", "_")}",
+                        // The content is still useful without its URL, so a failed lookup only leaves the URL out.
+                        url = wikiClient.handleGetPageUrl(pageContent.title).getOrNull(),
                         wordCount = cleanContent.split("\\s+".toRegex()).count { it.isNotEmpty() }
                     )
                     val response = Json.encodeToJsonElement(result).jsonObject

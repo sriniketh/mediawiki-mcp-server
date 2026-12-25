@@ -46,14 +46,14 @@ class GetPageContentTool(
                 put("url", buildJsonObject {
                     put("type", "string")
                     put("format", "uri")
-                    put("description", "Direct URL to the ${envConfigProvider.wikiName()} page")
+                    put("description", "Direct URL to the ${envConfigProvider.wikiName()} page. Absent when it couldn't be looked up")
                 })
                 put("word_count", buildJsonObject {
                     put("type", "integer")
                     put("description", "Number of words in the content")
                 })
             },
-            required = listOf("title", "content", "url", "word_count")
+            required = listOf("title", "content", "word_count")
         ),
         annotations = null
     )

@@ -53,12 +53,12 @@ class GetPageContentToolTest {
         val urlProperty = outputProperties["url"]!!
         assert(urlProperty.jsonObject["type"]?.jsonPrimitive?.content == "string")
         assert(urlProperty.jsonObject["format"]?.jsonPrimitive?.content == "uri")
-        assert(urlProperty.jsonObject["description"]?.jsonPrimitive?.content == "Direct URL to the TestWiki page")
+        assert(urlProperty.jsonObject["description"]?.jsonPrimitive?.content == "Direct URL to the TestWiki page. Absent when it couldn't be looked up")
 
         val wordCountProperty = outputProperties["word_count"]!!
         assert(wordCountProperty.jsonObject["type"]?.jsonPrimitive?.content == "integer")
         assert(wordCountProperty.jsonObject["description"]?.jsonPrimitive?.content == "Number of words in the content")
 
-        assert(outputSchema.required?.containsAll(expectedProperties) == true)
+        assert(outputSchema.required == expectedProperties - "url")
     }
 }

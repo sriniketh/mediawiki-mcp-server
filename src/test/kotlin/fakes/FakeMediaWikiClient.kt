@@ -15,6 +15,7 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     private var searchResult: Result<List<WikiPage>>? = null
     private var pageContentResult: Result<PageContent>? = null
+    private var pageUrlResult: Result<String>? = null
     private var pageSectionsResult: Result<PageSections>? = null
     private var pageSummaryResult: Result<PageSummary>? = null
     private var pageTitlesResult: Result<List<PageTitle>>? = null
@@ -24,6 +25,8 @@ class FakeMediaWikiClient : MediaWikiClient {
     private var pageBacklinksResult: Result<PageBacklinks>? = null
 
     var requestedSection: Int? = null
+        private set
+    var requestedUrlTitle: String? = null
         private set
     var requestedQuery: String? = null
         private set
@@ -42,6 +45,10 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     fun setPageContentResult(result: Result<PageContent>) {
         pageContentResult = result
+    }
+
+    fun setPageUrlResult(result: Result<String>) {
+        pageUrlResult = result
     }
 
     fun setPageSectionsResult(result: Result<PageSections>) {
@@ -88,6 +95,11 @@ class FakeMediaWikiClient : MediaWikiClient {
                 text = mapOf("*" to "Default fake content for $pageTitle.")
             )
         )
+    }
+
+    override suspend fun handleGetPageUrl(pageTitle: String): Result<String> {
+        requestedUrlTitle = pageTitle
+        return pageUrlResult ?: Result.success("https://testwiki.org/$pageTitle")
     }
 
     override suspend fun handleGetPageSections(pageTitle: String): Result<PageSections> {
