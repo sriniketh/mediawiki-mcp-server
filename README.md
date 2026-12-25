@@ -11,15 +11,23 @@ client for HTTP requests.
 
 ## Tools available
 
-- `search_wiki`: Search for pages on the wiki
-- `find_page_titles`: Find the exact titles of pages from the beginning of a title
-- `get_page_content`: Retrieve the content of a specific page, or of a single section of it
-- `get_page_sections`: List the sections of a specific page
-- `get_page_summary`: Retrieve the introduction of a specific page
-- `get_page_links`: List the articles that a specific page links to
-- `get_page_backlinks`: List the articles that link to a specific page
-- `get_page_categories`: List the categories of a specific page
-- `get_category_members`: List the pages, subcategories and files in a category
+| Tool | What it does | Arguments |
+|---|---|---|
+| `search_wiki` | Search the text of the wiki's pages | `query`, `limit` (default 5) |
+| `find_page_titles` | Find exact page titles from the beginning of a title | `query`, `limit` (default 10) |
+| `get_page_summary` | Get the introduction of a page | `page_title` |
+| `get_page_sections` | List the sections of a page | `page_title` |
+| `get_page_content` | Get the text of a page, or of one section of it | `page_title`, `section` (optional) |
+| `get_page_links` | List the articles that a page links to | `page_title`, `limit` (default 50), `cursor` (optional) |
+| `get_page_backlinks` | List the articles that link to a page | `page_title`, `limit` (default 50), `cursor` (optional) |
+| `get_page_categories` | List the categories of a page | `page_title` |
+| `get_category_members` | List the pages, subcategories and files in a category | `category`, `limit` (default 50), `cursor` (optional) |
+
+- **Titles:** the page tools need the exact title of a page. Use `find_page_titles` or `search_wiki` to get it. Redirects
+  are followed.
+- **Long pages:** call `get_page_sections`, then pass a section's `index` to `get_page_content` as `section`. Section `0`
+  is the text before the first heading.
+- **Long lists:** when there are more results, the response has a `next_cursor`. Pass it as `cursor` in the next call.
 
 ## Build Steps
 
@@ -37,7 +45,7 @@ docker build -t mediawiki-mcp-server .
 ### Running with application
 
 ```bash
-docker run -i -e WIKI_NAME="Stardew Valley Wiki" -e WIKI_API_URL="https://stardewvalleywiki.com/mediawiki/api.php" mediawiki-mcp-server
+docker run -i -e WIKI_NAME="Wikipedia" -e WIKI_API_URL="https://en.wikipedia.org/w/api.php" mediawiki-mcp-server
 ```
 
 ### Example MCP Configuration
@@ -47,18 +55,18 @@ The following can be added to your Claude/LM Studio MCP configuration in order t
 ```json
 {
   "mcpServers": {
-    "stardew-mediawiki": {
+    "wikipedia-mediawiki": {
       "command": "docker",
       "args": [
         "run",
         "--name",
-        "stardew-wiki-mcp",
+        "wikipedia-mcp",
         "--rm",
         "-i",
         "-e",
-        "WIKI_NAME=Stardew Valley Wiki",
+        "WIKI_NAME=Wikipedia",
         "-e",
-        "WIKI_API_URL=https://stardewvalleywiki.com/mediawiki/api.php",
+        "WIKI_API_URL=https://en.wikipedia.org/w/api.php",
         "mediawiki-mcp-server"
       ]
     },
@@ -80,6 +88,8 @@ The following can be added to your Claude/LM Studio MCP configuration in order t
   }
 }
 ```
+
+Some wikis block automated clients. If every call fails with `403 Forbidden`, the wiki is refusing the server's requests.
 
 ## Logging
 
