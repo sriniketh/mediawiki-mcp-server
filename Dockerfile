@@ -1,5 +1,5 @@
 # Build stage
-FROM gradle:8.14-jdk17 AS build
+FROM gradle:9.9-jdk17 AS build
 WORKDIR /app
 
 COPY build.gradle.kts settings.gradle.kts gradle.properties ./
