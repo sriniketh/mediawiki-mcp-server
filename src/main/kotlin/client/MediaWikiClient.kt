@@ -22,6 +22,7 @@ import com.sriniketh.utils.BuildConfigProviderImpl
 import com.sriniketh.utils.EnvConfigProvider
 import com.sriniketh.utils.EnvConfigProviderImpl
 import com.sriniketh.utils.cleanHtmlContent
+import com.sriniketh.utils.cleanIntroduction
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -140,6 +141,7 @@ class MediaWikiClientImpl(
             fetch<GetPageSectionsParsedResult> {
                 parameter("action", "parse")
                 parameter("page", pageTitle)
+                // Deprecated in favour of tocdata, which older wikis don't have.
                 parameter("prop", "sections")
                 parameter("redirects", true)
             }
@@ -170,9 +172,10 @@ class MediaWikiClientImpl(
                 parameter("exintro", true)
                 parameter("explaintext", true)
             }
-            // Extracts come from an extension that not every wiki has, and they leave out some page layouts.
-            val summary = page.extract?.takeUnless { it.isBlank() }
-                ?: handleGetPageContent(page.title, section = 0).getOrThrow().text["*"].orEmpty().cleanHtmlContent()
+            // Extracts come from an extension that not every wiki has. They leave out some page layouts, and on some
+            // wikis lists too, so a disambiguation page is cut off at "Mario can refer to one of the following:".
+            val summary = page.extract?.trim()?.takeUnless { it.isEmpty() || it.endsWith(":") }
+                ?: handleGetPageContent(page.title, section = 0).getOrThrow().text["*"].orEmpty().cleanIntroduction()
             PageSummary(title = page.title, summary = summary)
         }.onSuccess {
             logger.info { "Successfully fetched summary for page title: '$pageTitle'" }
@@ -216,7 +219,8 @@ class MediaWikiClientImpl(
                 try {
                     fetchCategoryMembers(category, limit, cursor)
                 } catch (error: MediaWikiApiException) {
-                    if (error.code != "invalidcategory") throw error
+                    // "invalidtitle" means that the text before the colon is a prefix for another wiki.
+                    if (error.code !in setOf("invalidcategory", "invalidtitle")) throw error
                     fetchCategoryMembers(prefixedCategory, limit, cursor)
                 }
             }
