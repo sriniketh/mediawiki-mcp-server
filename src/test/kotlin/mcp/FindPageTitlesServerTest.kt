@@ -31,10 +31,11 @@ class FindPageTitlesServerTest {
     }
 
     @Test
-    fun `find_page_titles passes the limit to the client and defaults to 10`() = runTest {
+    fun `find_page_titles passes query and limit to the client, with a default limit of 10`() = runTest {
         val client = connectedClient(wikiClient)
 
         client.callTool("find_page_titles", buildJsonObject { put("query", "salm") })
+        assertEquals("salm", wikiClient.requestedQuery)
         assertEquals(10, wikiClient.requestedLimit)
 
         client.callTool("find_page_titles", buildJsonObject { put("query", "salm"); put("limit", 3) })
