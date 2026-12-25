@@ -121,6 +121,7 @@ class MediaWikiClientImpl(
             fetch<GetPageSectionsParsedResult> {
                 parameter("action", "parse")
                 parameter("page", pageTitle)
+                // Deprecated in favour of tocdata, which older wikis don't have.
                 parameter("prop", "sections")
                 parameter("redirects", true)
             }

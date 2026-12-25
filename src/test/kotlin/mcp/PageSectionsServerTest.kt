@@ -11,6 +11,10 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,6 +84,21 @@ class PageSectionsServerTest {
     }
 
     @Test
+    fun `get_page_content counts no words in an empty lead section`() = runTest {
+        wikiClient.setPageContentResult(Result.success(PageContent("Salmon", mapOf("*" to "<div></div>"))))
+
+        val result = connectedClient(wikiClient).callTool(
+            "get_page_content",
+            buildJsonObject {
+                put("page_title", "Salmon")
+                put("section", 0)
+            }
+        )
+
+        assertEquals(0, result.structuredContent?.get("word_count")?.jsonPrimitive?.int)
+    }
+
+    @Test
     fun `get_page_sections requires only page_title`() = runTest {
         val tool = connectedClient(wikiClient).listTools(ListToolsRequest()).tools
             .single { it.name == "get_page_sections" }
@@ -87,5 +106,10 @@ class PageSectionsServerTest {
         assertEquals(setOf("page_title"), tool.inputSchema.properties?.keys)
         assertEquals(listOf("page_title"), tool.inputSchema.required)
         assertEquals(listOf("title", "sections"), tool.outputSchema?.required)
+        val section = tool.outputSchema?.properties?.get("sections")?.jsonObject?.get("items")?.jsonObject
+        assertEquals(
+            listOf("number", "title", "level"),
+            section?.get("required")?.jsonArray?.map { it.jsonPrimitive.content }
+        )
     }
 }
