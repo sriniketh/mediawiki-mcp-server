@@ -11,12 +11,15 @@ import com.sriniketh.model.GetPageContentInput
 import com.sriniketh.model.GetPageContentOutput
 import com.sriniketh.model.GetPageSectionsInput
 import com.sriniketh.model.GetPageSummaryInput
+import com.sriniketh.model.PageLinksInput
 import com.sriniketh.model.SearchWikiInput
 import com.sriniketh.model.SearchWikiOutput
 import com.sriniketh.mcp.tools.FindPageTitlesTool
 import com.sriniketh.mcp.tools.GetCategoryMembersTool
 import com.sriniketh.mcp.tools.GetPageCategoriesTool
 import com.sriniketh.mcp.tools.GetPageContentTool
+import com.sriniketh.mcp.tools.GetPageLinksTool
+import com.sriniketh.mcp.tools.GetPageBacklinksTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
 import com.sriniketh.mcp.tools.GetPageSummaryTool
 import com.sriniketh.mcp.tools.MediaWikiTool
@@ -57,6 +60,8 @@ class MediaWikiMCPServer(
     private val findPageTitlesTool: MediaWikiTool = FindPageTitlesTool(),
     private val getCategoryMembersTool: MediaWikiTool = GetCategoryMembersTool(),
     private val getPageCategoriesTool: MediaWikiTool = GetPageCategoriesTool(),
+    private val getPageLinksTool: MediaWikiTool = GetPageLinksTool(),
+    private val getPageBacklinksTool: MediaWikiTool = GetPageBacklinksTool(),
     private val envConfigProvider: EnvConfigProvider = EnvConfigProviderImpl(),
     buildConfigProvider: BuildConfigProvider = BuildConfigProviderImpl()
 ) {
@@ -175,6 +180,20 @@ class MediaWikiMCPServer(
             logger.info { "Received get_page_categories tool request for page title: '${input.title}'" }
             wikiClient.handleGetPageCategories(input.title)
                 .toCallToolResult("Error occurred while fetching page categories")
+        }
+
+        server.addTool(getPageLinksTool.createTool()) { request ->
+            val input = Json.decodeFromJsonElement<PageLinksInput>(request.arguments ?: buildJsonObject {})
+            logger.info { "Received get_page_links tool request for page title: '${input.title}' with limit: ${input.limit}" }
+            wikiClient.handleGetPageLinks(input.title, input.limit, input.cursor)
+                .toCallToolResult("Error occurred while fetching page links")
+        }
+
+        server.addTool(getPageBacklinksTool.createTool()) { request ->
+            val input = Json.decodeFromJsonElement<PageLinksInput>(request.arguments ?: buildJsonObject {})
+            logger.info { "Received get_page_backlinks tool request for page title: '${input.title}' with limit: ${input.limit}" }
+            wikiClient.handleGetPageBacklinks(input.title, input.limit, input.cursor)
+                .toCallToolResult("Error occurred while fetching page backlinks")
         }
 
         logger.info { "Setting up transport and connecting server..." }

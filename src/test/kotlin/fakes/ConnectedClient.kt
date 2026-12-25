@@ -6,6 +6,8 @@ import com.sriniketh.mcp.tools.FindPageTitlesTool
 import com.sriniketh.mcp.tools.GetCategoryMembersTool
 import com.sriniketh.mcp.tools.GetPageCategoriesTool
 import com.sriniketh.mcp.tools.GetPageContentTool
+import com.sriniketh.mcp.tools.GetPageLinksTool
+import com.sriniketh.mcp.tools.GetPageBacklinksTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
 import com.sriniketh.mcp.tools.GetPageSummaryTool
 import com.sriniketh.mcp.tools.SearchTool
@@ -26,6 +28,8 @@ suspend fun connectedClient(wikiClient: MediaWikiClient): Client {
         findPageTitlesTool = FindPageTitlesTool(envConfigProvider),
         getCategoryMembersTool = GetCategoryMembersTool(envConfigProvider),
         getPageCategoriesTool = GetPageCategoriesTool(envConfigProvider),
+        getPageLinksTool = GetPageLinksTool(envConfigProvider),
+        getPageBacklinksTool = GetPageBacklinksTool(envConfigProvider),
         envConfigProvider = envConfigProvider,
         buildConfigProvider = FakeBuildConfigProvider()
     ).start()
