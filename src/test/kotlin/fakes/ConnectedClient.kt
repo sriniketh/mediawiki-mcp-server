@@ -2,6 +2,7 @@ package fakes
 
 import com.sriniketh.client.MediaWikiClient
 import com.sriniketh.mcp.MediaWikiMCPServer
+import com.sriniketh.mcp.tools.FindPageTitlesTool
 import com.sriniketh.mcp.tools.GetPageContentTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
 import com.sriniketh.mcp.tools.GetPageSummaryTool
@@ -20,6 +21,7 @@ suspend fun connectedClient(wikiClient: MediaWikiClient): Client {
         getPageContentTool = GetPageContentTool(envConfigProvider),
         getPageSectionsTool = GetPageSectionsTool(envConfigProvider),
         getPageSummaryTool = GetPageSummaryTool(envConfigProvider),
+        findPageTitlesTool = FindPageTitlesTool(envConfigProvider),
         envConfigProvider = envConfigProvider,
         buildConfigProvider = FakeBuildConfigProvider()
     ).start()

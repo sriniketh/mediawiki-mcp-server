@@ -3,12 +3,15 @@ package com.sriniketh.mcp
 import com.sriniketh.utils.cleanHtmlContent
 import com.sriniketh.client.MediaWikiClient
 import com.sriniketh.client.MediaWikiClientImpl
+import com.sriniketh.model.FindPageTitlesInput
+import com.sriniketh.model.FindPageTitlesOutput
 import com.sriniketh.model.GetPageContentInput
 import com.sriniketh.model.GetPageContentOutput
 import com.sriniketh.model.GetPageSectionsInput
 import com.sriniketh.model.GetPageSummaryInput
 import com.sriniketh.model.SearchWikiInput
 import com.sriniketh.model.SearchWikiOutput
+import com.sriniketh.mcp.tools.FindPageTitlesTool
 import com.sriniketh.mcp.tools.GetPageContentTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
 import com.sriniketh.mcp.tools.GetPageSummaryTool
@@ -47,6 +50,7 @@ class MediaWikiMCPServer(
     private val getPageContentTool: MediaWikiTool = GetPageContentTool(),
     private val getPageSectionsTool: MediaWikiTool = GetPageSectionsTool(),
     private val getPageSummaryTool: MediaWikiTool = GetPageSummaryTool(),
+    private val findPageTitlesTool: MediaWikiTool = FindPageTitlesTool(),
     private val envConfigProvider: EnvConfigProvider = EnvConfigProviderImpl(),
     buildConfigProvider: BuildConfigProvider = BuildConfigProviderImpl()
 ) {
@@ -143,6 +147,14 @@ class MediaWikiMCPServer(
             val input = Json.decodeFromJsonElement<GetPageSummaryInput>(request.arguments ?: buildJsonObject {})
             logger.info { "Received get_page_summary tool request for page title: '${input.title}'" }
             wikiClient.handleGetPageSummary(input.title).toCallToolResult("Error occurred while fetching page summary")
+        }
+
+        server.addTool(findPageTitlesTool.createTool()) { request ->
+            val input = Json.decodeFromJsonElement<FindPageTitlesInput>(request.arguments ?: buildJsonObject {})
+            logger.info { "Received find_page_titles tool request for query: '${input.query}' with limit: ${input.limit}" }
+            wikiClient.handleFindPageTitles(input.query, input.limit)
+                .map { titles -> FindPageTitlesOutput(titles) }
+                .toCallToolResult("Error occurred while finding page titles")
         }
 
         logger.info { "Setting up transport and connecting server..." }
