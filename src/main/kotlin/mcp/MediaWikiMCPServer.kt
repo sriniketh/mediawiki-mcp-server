@@ -6,10 +6,12 @@ import com.sriniketh.client.MediaWikiClientImpl
 import com.sriniketh.model.GetPageContentInput
 import com.sriniketh.model.GetPageContentOutput
 import com.sriniketh.model.GetPageSectionsInput
+import com.sriniketh.model.GetPageSummaryInput
 import com.sriniketh.model.SearchWikiInput
 import com.sriniketh.model.SearchWikiOutput
 import com.sriniketh.mcp.tools.GetPageContentTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
+import com.sriniketh.mcp.tools.GetPageSummaryTool
 import com.sriniketh.mcp.tools.MediaWikiTool
 import com.sriniketh.mcp.tools.SearchTool
 import com.sriniketh.utils.BuildConfigProvider
@@ -44,6 +46,7 @@ class MediaWikiMCPServer(
     private val searchTool: MediaWikiTool = SearchTool(),
     private val getPageContentTool: MediaWikiTool = GetPageContentTool(),
     private val getPageSectionsTool: MediaWikiTool = GetPageSectionsTool(),
+    private val getPageSummaryTool: MediaWikiTool = GetPageSummaryTool(),
     private val envConfigProvider: EnvConfigProvider = EnvConfigProviderImpl(),
     buildConfigProvider: BuildConfigProvider = BuildConfigProviderImpl()
 ) {
@@ -134,6 +137,12 @@ class MediaWikiMCPServer(
             val input = Json.decodeFromJsonElement<GetPageSectionsInput>(request.arguments ?: buildJsonObject {})
             logger.info { "Received get_page_sections tool request for page title: '${input.title}'" }
             wikiClient.handleGetPageSections(input.title).toCallToolResult("Error occurred while fetching page sections")
+        }
+
+        server.addTool(getPageSummaryTool.createTool()) { request ->
+            val input = Json.decodeFromJsonElement<GetPageSummaryInput>(request.arguments ?: buildJsonObject {})
+            logger.info { "Received get_page_summary tool request for page title: '${input.title}'" }
+            wikiClient.handleGetPageSummary(input.title).toCallToolResult("Error occurred while fetching page summary")
         }
 
         logger.info { "Setting up transport and connecting server..." }

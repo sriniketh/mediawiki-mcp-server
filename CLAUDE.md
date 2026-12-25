@@ -27,11 +27,14 @@ src/main/kotlin/
 │       ├── MediaWikiTool.kt       # Interface for tool definitions
 │       ├── SearchTool.kt          # search_wiki tool definition
 │       ├── GetPageContentTool.kt  # get_page_content tool definition
-│       └── GetPageSectionsTool.kt # get_page_sections tool definition
+│       ├── GetPageSectionsTool.kt # get_page_sections tool definition
+│       └── GetPageSummaryTool.kt  # get_page_summary tool definition
 ├── model/
 │   ├── SearchWiki.kt              # Search request/response models
 │   ├── GetPageContent.kt          # Page content request/response models
-│   └── GetPageSections.kt         # Page sections request/response models
+│   ├── GetPageSections.kt         # Page sections request/response models
+│   ├── GetPageSummary.kt          # Page summary request/response models
+│   └── QueryPages.kt              # Shared response model for action=query on given titles
 └── utils/
     ├── BuildConfigProvider.kt     # App version from gradle buildConfig
     ├── EnvConfigProvider.kt       # WIKI_NAME and WIKI_API_URL env vars

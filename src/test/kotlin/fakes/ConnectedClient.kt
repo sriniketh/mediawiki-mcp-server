@@ -4,6 +4,7 @@ import com.sriniketh.client.MediaWikiClient
 import com.sriniketh.mcp.MediaWikiMCPServer
 import com.sriniketh.mcp.tools.GetPageContentTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
+import com.sriniketh.mcp.tools.GetPageSummaryTool
 import com.sriniketh.mcp.tools.SearchTool
 import io.modelcontextprotocol.kotlin.sdk.client.Client
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
@@ -18,6 +19,7 @@ suspend fun connectedClient(wikiClient: MediaWikiClient): Client {
         searchTool = SearchTool(envConfigProvider),
         getPageContentTool = GetPageContentTool(envConfigProvider),
         getPageSectionsTool = GetPageSectionsTool(envConfigProvider),
+        getPageSummaryTool = GetPageSummaryTool(envConfigProvider),
         envConfigProvider = envConfigProvider,
         buildConfigProvider = FakeBuildConfigProvider()
     ).start()

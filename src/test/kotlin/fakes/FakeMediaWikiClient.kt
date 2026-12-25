@@ -3,6 +3,7 @@ package fakes
 import com.sriniketh.client.MediaWikiClient
 import com.sriniketh.model.PageContent
 import com.sriniketh.model.PageSections
+import com.sriniketh.model.PageSummary
 import com.sriniketh.model.WikiPage
 
 class FakeMediaWikiClient : MediaWikiClient {
@@ -10,6 +11,7 @@ class FakeMediaWikiClient : MediaWikiClient {
     private var searchResult: Result<List<WikiPage>>? = null
     private var pageContentResult: Result<PageContent>? = null
     private var pageSectionsResult: Result<PageSections>? = null
+    private var pageSummaryResult: Result<PageSummary>? = null
 
     var requestedSection: Int? = null
         private set
@@ -24,6 +26,10 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     fun setPageSectionsResult(result: Result<PageSections>) {
         pageSectionsResult = result
+    }
+
+    fun setPageSummaryResult(result: Result<PageSummary>) {
+        pageSummaryResult = result
     }
 
     override suspend fun handleSearch(query: String, limit: Int): Result<List<WikiPage>> {
@@ -46,5 +52,9 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     override suspend fun handleGetPageSections(pageTitle: String): Result<PageSections> {
         return pageSectionsResult ?: Result.success(PageSections(title = pageTitle, sections = emptyList()))
+    }
+
+    override suspend fun handleGetPageSummary(pageTitle: String): Result<PageSummary> {
+        return pageSummaryResult ?: Result.success(PageSummary(title = pageTitle, summary = "Default summary."))
     }
 }
