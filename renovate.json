@@ -16,6 +16,14 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
+    },
+    {
+      "description": "Update Kotlin in one PR, and only to versions that CodeQL supports. Raise or remove the limit when CodeQL supports newer versions",
+      "matchPackageNames": [
+        "/^org\\.jetbrains\\.kotlin[.:]/"
+      ],
+      "groupName": "kotlin",
+      "allowedVersions": "<2.4.30"
     }
   ]
 }
