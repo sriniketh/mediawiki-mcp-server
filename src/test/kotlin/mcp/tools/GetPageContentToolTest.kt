@@ -17,7 +17,7 @@ class GetPageContentToolTest {
         val tool = getPageContentTool.createTool()
         assert(tool.name == "get_page_content")
         assert(tool.title == "Get Wiki Page Content")
-        assert(tool.description == "Get the full content of a specific TestWiki page")
+        assert(tool.description == "Get the content of a specific TestWiki page, or of a single section of it")
         assert(tool.annotations == null)
     }
 
@@ -48,7 +48,7 @@ class GetPageContentToolTest {
 
         val contentProperty = outputProperties["content"]!!
         assert(contentProperty.jsonObject["type"]?.jsonPrimitive?.content == "string")
-        assert(contentProperty.jsonObject["description"]?.jsonPrimitive?.content == "The full text content of the page (HTML stripped)")
+        assert(contentProperty.jsonObject["description"]?.jsonPrimitive?.content == "The text content of the page or section (HTML stripped)")
 
         val urlProperty = outputProperties["url"]!!
         assert(urlProperty.jsonObject["type"]?.jsonPrimitive?.content == "string")

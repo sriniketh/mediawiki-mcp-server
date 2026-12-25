@@ -5,9 +5,11 @@ import com.sriniketh.client.MediaWikiClient
 import com.sriniketh.client.MediaWikiClientImpl
 import com.sriniketh.model.GetPageContentInput
 import com.sriniketh.model.GetPageContentOutput
+import com.sriniketh.model.GetPageSectionsInput
 import com.sriniketh.model.SearchWikiInput
 import com.sriniketh.model.SearchWikiOutput
 import com.sriniketh.mcp.tools.GetPageContentTool
+import com.sriniketh.mcp.tools.GetPageSectionsTool
 import com.sriniketh.mcp.tools.MediaWikiTool
 import com.sriniketh.mcp.tools.SearchTool
 import com.sriniketh.utils.BuildConfigProvider
@@ -41,6 +43,7 @@ class MediaWikiMCPServer(
     private val transport: Transport = stdioServerTransport(),
     private val searchTool: MediaWikiTool = SearchTool(),
     private val getPageContentTool: MediaWikiTool = GetPageContentTool(),
+    private val getPageSectionsTool: MediaWikiTool = GetPageSectionsTool(),
     private val envConfigProvider: EnvConfigProvider = EnvConfigProviderImpl(),
     buildConfigProvider: BuildConfigProvider = BuildConfigProviderImpl()
 ) {
@@ -97,9 +100,9 @@ class MediaWikiMCPServer(
 
         server.addTool(getPageContentTool.createTool()) { request ->
             val input = Json.decodeFromJsonElement<GetPageContentInput>(request.arguments ?: buildJsonObject {})
-            logger.info { "Received get_page_content tool request for page title: '${input.title}'" }
+            logger.info { "Received get_page_content tool request for page title: '${input.title}', section: ${input.section}" }
 
-            wikiClient.handleGetPageContent(input.title).fold(
+            wikiClient.handleGetPageContent(input.title, input.section).fold(
                 onSuccess = { pageContent ->
                     logger.info { "Successfully fetched content for page title: '${input.title}'" }
                     val htmlContent = pageContent.text["*"].orEmpty()
@@ -127,6 +130,12 @@ class MediaWikiMCPServer(
             )
         }
 
+        server.addTool(getPageSectionsTool.createTool()) { request ->
+            val input = Json.decodeFromJsonElement<GetPageSectionsInput>(request.arguments ?: buildJsonObject {})
+            logger.info { "Received get_page_sections tool request for page title: '${input.title}'" }
+            wikiClient.handleGetPageSections(input.title).toCallToolResult("Error occurred while fetching page sections")
+        }
+
         logger.info { "Setting up transport and connecting server..." }
         val session = server.createSession(transport)
         session.onClose {
@@ -140,6 +149,23 @@ class MediaWikiMCPServer(
     suspend fun awaitShutdown() {
         sessionClosed.await()
     }
+
+    private inline fun <reified T> Result<T>.toCallToolResult(errorMessage: String): CallToolResult = fold(
+        onSuccess = { output ->
+            val response = Json.encodeToJsonElement(output).jsonObject
+            CallToolResult(
+                content = listOf(TextContent(Json.encodeToString(response))),
+                structuredContent = response
+            )
+        },
+        onFailure = { error ->
+            logger.error(error) { "$errorMessage: ${error.message}" }
+            val response = buildJsonObject {
+                put("error", "$errorMessage: ${error.message}")
+            }
+            CallToolResult(content = listOf(TextContent(Json.encodeToString(response))), isError = true)
+        }
+    )
 }
 
 private fun stdioServerTransport(): StdioServerTransport = StdioServerTransport(

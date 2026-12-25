@@ -1,13 +1,17 @@
 package com.sriniketh.client
 
 import com.sriniketh.model.GetPageContentParsedResult
+import com.sriniketh.model.GetPageSectionsParsedResult
 import com.sriniketh.model.PageContent
+import com.sriniketh.model.PageSection
+import com.sriniketh.model.PageSections
 import com.sriniketh.model.SearchWikiResult
 import com.sriniketh.model.WikiPage
 import com.sriniketh.utils.BuildConfigProvider
 import com.sriniketh.utils.BuildConfigProviderImpl
 import com.sriniketh.utils.EnvConfigProvider
 import com.sriniketh.utils.EnvConfigProviderImpl
+import com.sriniketh.utils.cleanHtmlContent
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -17,6 +21,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.request.parameter
@@ -24,10 +29,15 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 interface MediaWikiClient {
     suspend fun handleSearch(query: String, limit: Int): Result<List<WikiPage>>
-    suspend fun handleGetPageContent(pageTitle: String): Result<PageContent>
+    suspend fun handleGetPageContent(pageTitle: String, section: Int? = null): Result<PageContent>
+    suspend fun handleGetPageSections(pageTitle: String): Result<PageSections>
 }
 
 class MediaWikiClientImpl(
@@ -44,6 +54,11 @@ class MediaWikiClientImpl(
         private val logger = KotlinLogging.logger {}
     }
 
+    private val json = Json {
+        ignoreUnknownKeys = true
+        prettyPrint = true
+    }
+
     private val client: HttpClient = HttpClient(engine) {
         defaultRequest {
             url(wikiBaseUrl)
@@ -54,12 +69,7 @@ class MediaWikiClientImpl(
             contentType(ContentType.Application.Json)
         }
         install(ContentNegotiation) {
-            json(
-                Json {
-                    ignoreUnknownKeys = true
-                    prettyPrint = true
-                }
-            )
+            json(json)
         }
         install(Logging) {
             level = LogLevel.INFO
@@ -69,15 +79,14 @@ class MediaWikiClientImpl(
     override suspend fun handleSearch(query: String, limit: Int): Result<List<WikiPage>> {
         logger.info { "Starting search for query: '$query' with limit: $limit" }
         return runCatching {
-            client.get {
+            fetch<SearchWikiResult> {
                 parameter("action", "query")
                 parameter("list", "search")
                 parameter("srsearch", query)
                 parameter("srlimit", limit.toString())
                 parameter("srwhat", "text")
                 parameter("srprop", "snippet|wordcount|sectiontitle|categorysnippet")
-                parameter("format", "json")
-            }.body<SearchWikiResult>()
+            }
         }.map { response ->
             logger.info { "Search returned ${response.query.search.size} results for query: '$query'" }
             response.query.search
@@ -86,22 +95,65 @@ class MediaWikiClientImpl(
         }
     }
 
-    override suspend fun handleGetPageContent(pageTitle: String): Result<PageContent> {
-        logger.info { "Fetching content for page title: '$pageTitle'" }
+    override suspend fun handleGetPageContent(pageTitle: String, section: Int?): Result<PageContent> {
+        logger.info { "Fetching content for page title: '$pageTitle', section: $section" }
         return runCatching {
-            client.get {
+            fetch<GetPageContentParsedResult> {
                 parameter("action", "parse")
                 parameter("page", pageTitle)
                 parameter("prop", "text")
-                parameter("format", "json")
+                parameter("section", section)
+                parameter("redirects", true)
                 parameter("disablelimitreport", true)
                 parameter("disableeditsection", true)
-            }.body<GetPageContentParsedResult>()
+            }
         }.map { response ->
             logger.info { "Successfully fetched content for page title: '$pageTitle'" }
             response.parse
         }.onFailure { error ->
             logger.error(error) { "Failed to fetch content for page title: '$pageTitle', error: ${error.message}" }
         }
+    }
+
+    override suspend fun handleGetPageSections(pageTitle: String): Result<PageSections> {
+        logger.info { "Fetching sections for page title: '$pageTitle'" }
+        return runCatching {
+            fetch<GetPageSectionsParsedResult> {
+                parameter("action", "parse")
+                parameter("page", pageTitle)
+                parameter("prop", "sections")
+                parameter("redirects", true)
+            }
+        }.map { response ->
+            logger.info { "Fetched ${response.parse.sections.size} sections for page title: '$pageTitle'" }
+            PageSections(
+                title = response.parse.title,
+                sections = response.parse.sections.map { section ->
+                    PageSection(
+                        // Transcluded sections have an index like "T-1", and raw HTML headings have an empty one.
+                        index = section.index.toIntOrNull(),
+                        number = section.number,
+                        title = section.line.cleanHtmlContent(),
+                        level = section.level
+                    )
+                }
+            )
+        }.onFailure { error ->
+            logger.error(error) { "Failed to fetch sections for page title: '$pageTitle', error: ${error.message}" }
+        }
+    }
+
+    private suspend inline fun <reified T> fetch(crossinline parameters: HttpRequestBuilder.() -> Unit): T {
+        val response = client.get {
+            parameters()
+            parameter("format", "json")
+        }.body<JsonObject>()
+        response["error"]?.jsonObject?.let { error ->
+            throw MediaWikiApiException(
+                code = error.getValue("code").jsonPrimitive.content,
+                info = error.getValue("info").jsonPrimitive.content
+            )
+        }
+        return json.decodeFromJsonElement(response)
     }
 }

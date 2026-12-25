@@ -19,16 +19,19 @@ docker run -i -e WIKI_NAME="Wikipedia" -e WIKI_API_URL="https://en.wikipedia.org
 src/main/kotlin/
 ├── Application.kt                  # Entry point: creates server, calls start(), awaits cancellation
 ├── client/
+│   ├── MediaWikiApiException.kt   # Error reported by the MediaWiki API
 │   └── MediaWikiClient.kt         # Interface + Ktor impl for MediaWiki HTTP API calls
 ├── mcp/
 │   ├── MediaWikiMCPServer.kt      # MCP server: registers tools, handles requests, wires client
 │   └── tools/
 │       ├── MediaWikiTool.kt       # Interface for tool definitions
 │       ├── SearchTool.kt          # search_wiki tool definition
-│       └── GetPageContentTool.kt  # get_page_content tool definition
+│       ├── GetPageContentTool.kt  # get_page_content tool definition
+│       └── GetPageSectionsTool.kt # get_page_sections tool definition
 ├── model/
 │   ├── SearchWiki.kt              # Search request/response models
-│   └── GetPageContent.kt          # Page content request/response models
+│   ├── GetPageContent.kt          # Page content request/response models
+│   └── GetPageSections.kt         # Page sections request/response models
 └── utils/
     ├── BuildConfigProvider.kt     # App version from gradle buildConfig
     ├── EnvConfigProvider.kt       # WIKI_NAME and WIKI_API_URL env vars
@@ -61,6 +64,8 @@ src/main/kotlin/
 ## Testing
 
 - **Fakes over mocks** — test doubles are hand-written fakes in `src/test/kotlin/fakes/`. No mocking framework.
+- **FakeMediaWikiApi** — serves raw MediaWiki JSON to the real `MediaWikiClientImpl` and records request parameters. Prefer it for new client tests.
+- **connectedClient()** — an MCP `Client` connected to a server that uses the real tool definitions.
 - **Ktor MockEngine** — `MediaWikiClientTest` uses Ktor's `MockEngine` to simulate HTTP responses.
 - **FakeTransport** — `FakeTransport.createLinkedPair()` creates bidirectional in-memory transports for MCP server integration tests with a real MCP `Client`.
 - **Test naming** — backtick-quoted descriptive names (e.g., `` `handleSearch returns list of WikiPage when request is successful` ``).
@@ -69,6 +74,7 @@ src/main/kotlin/
 
 ## Gotchas
 
+- The MediaWiki API reports errors with HTTP 200 and an `error` object. `MediaWikiClientImpl.fetch` turns them into `MediaWikiApiException`, so make every API call through it.
 - The MediaWiki API returns HTML content with the key `"*"` in the text map — see `pageContent.text["*"]` in `MediaWikiMCPServer.kt`.
 - `SearchTool` nests its input schema differently from `GetPageContentTool` — it wraps properties inside an extra `"properties"` object with explicit `"type": "object"` and `"required"` array.
 - Logging to stdout will break MCP stdio communication. All logging must go to stderr (configured in `logback.xml`).
