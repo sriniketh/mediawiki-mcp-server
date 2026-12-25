@@ -33,29 +33,35 @@ class PageLinksServerTest {
 
     @Test
     fun `get_page_backlinks omits next_cursor when there are no more pages`() = runTest {
-        wikiClient.setPageBacklinksResult(Result.success(PageBacklinks(listOf("Fish"), nextCursor = null)))
+        wikiClient.setPageBacklinksResult(Result.success(PageBacklinks("Salmon", listOf("Fish"), nextCursor = null)))
 
         val result = connectedClient(wikiClient)
             .callTool("get_page_backlinks", buildJsonObject { put("page_title", "Salmon") })
 
-        assertEquals<JsonElement?>(Json.parseToJsonElement("""{"backlinks":["Fish"]}"""), result.structuredContent)
+        assertEquals<JsonElement?>(
+            Json.parseToJsonElement("""{"title":"Salmon","backlinks":["Fish"]}"""),
+            result.structuredContent
+        )
+        assertEquals(50, wikiClient.requestedLimit) // The default stated in the tools' input schemas
     }
 
     @Test
-    fun `link tools pass limit and cursor to the client`() = runTest {
+    fun `link tools pass their arguments to the client`() = runTest {
         val client = connectedClient(wikiClient)
 
         client.callTool(
             "get_page_links",
             buildJsonObject { put("page_title", "Salmon"); put("limit", 7); put("cursor", "links") }
         )
+        assertEquals("Salmon", wikiClient.requestedPageTitle)
         assertEquals(7, wikiClient.requestedLimit)
         assertEquals("links", wikiClient.requestedCursor)
 
         client.callTool(
             "get_page_backlinks",
-            buildJsonObject { put("page_title", "Salmon"); put("limit", 8); put("cursor", "backlinks") }
+            buildJsonObject { put("page_title", "Tuna"); put("limit", 8); put("cursor", "backlinks") }
         )
+        assertEquals("Tuna", wikiClient.requestedPageTitle)
         assertEquals(8, wikiClient.requestedLimit)
         assertEquals("backlinks", wikiClient.requestedCursor)
     }
@@ -92,6 +98,6 @@ class PageLinksServerTest {
         val backlinks = tools.getValue("get_page_backlinks")
         assertEquals(setOf("page_title", "limit", "cursor"), backlinks.inputSchema.properties?.keys)
         assertEquals(listOf("page_title"), backlinks.inputSchema.required)
-        assertEquals(listOf("backlinks"), backlinks.outputSchema?.required)
+        assertEquals(listOf("title", "backlinks"), backlinks.outputSchema?.required)
     }
 }

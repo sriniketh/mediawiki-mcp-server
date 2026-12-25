@@ -28,6 +28,12 @@ class FakeMediaWikiClient : MediaWikiClient {
         private set
     var requestedUrlTitle: String? = null
         private set
+    var requestedQuery: String? = null
+        private set
+    var requestedCategory: String? = null
+        private set
+    var requestedPageTitle: String? = null
+        private set
     var requestedLimit: Int? = null
         private set
     var requestedCursor: String? = null
@@ -105,6 +111,7 @@ class FakeMediaWikiClient : MediaWikiClient {
     }
 
     override suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>> {
+        requestedQuery = query
         requestedLimit = limit
         return pageTitlesResult ?: Result.success(emptyList())
     }
@@ -114,16 +121,19 @@ class FakeMediaWikiClient : MediaWikiClient {
         limit: Int,
         cursor: String?
     ): Result<CategoryMembers> {
+        requestedCategory = category
         requestedLimit = limit
         requestedCursor = cursor
         return categoryMembersResult ?: Result.success(CategoryMembers(members = emptyList()))
     }
 
     override suspend fun handleGetPageCategories(pageTitle: String): Result<PageCategories> {
+        requestedPageTitle = pageTitle
         return pageCategoriesResult ?: Result.success(PageCategories(title = pageTitle, categories = emptyList()))
     }
 
     override suspend fun handleGetPageLinks(pageTitle: String, limit: Int, cursor: String?): Result<PageLinks> {
+        requestedPageTitle = pageTitle
         requestedLimit = limit
         requestedCursor = cursor
         return pageLinksResult ?: Result.success(PageLinks(title = pageTitle, links = emptyList()))
@@ -134,8 +144,9 @@ class FakeMediaWikiClient : MediaWikiClient {
         limit: Int,
         cursor: String?
     ): Result<PageBacklinks> {
+        requestedPageTitle = pageTitle
         requestedLimit = limit
         requestedCursor = cursor
-        return pageBacklinksResult ?: Result.success(PageBacklinks(backlinks = emptyList()))
+        return pageBacklinksResult ?: Result.success(PageBacklinks(title = pageTitle, backlinks = emptyList()))
     }
 }

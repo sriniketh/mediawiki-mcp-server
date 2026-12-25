@@ -130,7 +130,7 @@ class MediaWikiMCPServer(
                         title = pageContent.title,
                         content = cleanContent,
                         url = pageUrl,
-                        wordCount = cleanContent.split("\\s+".toRegex()).size
+                        wordCount = cleanContent.split("\\s+".toRegex()).count { it.isNotEmpty() }
                     )
                     val response = Json.encodeToJsonElement(result).jsonObject
                     CallToolResult(

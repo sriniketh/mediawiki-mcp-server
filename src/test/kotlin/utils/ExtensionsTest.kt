@@ -84,4 +84,16 @@ class ExtensionsTest {
         val expected = "Content"
         assert(html.cleanHtmlContent() == expected)
     }
+
+    @Test
+    fun `clean HTML content leaves out citation errors`() {
+        // MediaWiki adds these when a single section uses a reference that another section defines.
+        val html = """
+            <p>He was a physicist.<sup class="reference">[1]</sup>
+            <span class="error mw-ext-cite-error" lang="en" dir="ltr">Cite error: The named reference
+            <code>Robinson2015a</code> was invoked but never defined.</span> He was born in Ulm.</p>
+        """.trimIndent()
+
+        assert(html.cleanHtmlContent() == "He was a physicist.[1] He was born in Ulm.")
+    }
 }

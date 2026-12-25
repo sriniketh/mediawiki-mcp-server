@@ -22,24 +22,8 @@ data class PageLinks(
 
 @Serializable
 data class PageBacklinks(
+    val title: String,
     val backlinks: List<String>,
     @SerialName("next_cursor")
     val nextCursor: String? = null
-)
-
-@Serializable
-data class BacklinksResult(
-    @SerialName("continue")
-    val continuation: BacklinksContinuation? = null,
-    val query: BacklinksQuery
-)
-
-@Serializable
-data class BacklinksContinuation(
-    val blcontinue: String
-)
-
-@Serializable
-data class BacklinksQuery(
-    val backlinks: List<TitleReference>
 )

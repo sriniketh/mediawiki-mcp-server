@@ -61,6 +61,57 @@ class PageSummaryClientTest {
     }
 
     @Test
+    fun `handleGetPageSummary uses the lead section when the extract lost its list`() = runTest {
+        val api = FakeMediaWikiApi(
+            """
+            {"batchcomplete":true,"query":{"pages":[{"pageid":1,"ns":0,"title":"Mario (disambiguation)",
+             "extract":"Mario can refer to one of the following:\n"}]}}
+            """,
+            """
+            {"parse":{"title":"Mario (disambiguation)","pageid":1,"redirects":[],"text":{"*":
+             "<p><b>Mario</b> can refer to one of the following:</p><ul><li>Mario, the protagonist.</li><li>Baby Mario.</li></ul>"}}}
+            """
+        )
+
+        val result = api.client.handleGetPageSummary("Mario (disambiguation)").getOrThrow()
+
+        assertEquals(
+            "Mario can refer to one of the following: Mario, the protagonist. Baby Mario.",
+            result.summary
+        )
+    }
+
+    @Test
+    fun `handleGetPageSummary leaves infoboxes, hatnotes and references out of the lead section`() = runTest {
+        val api = FakeMediaWikiApi(
+            NO_EXTRACT,
+            """
+            {"parse":{"title":"Pacman","pageid":1,"redirects":[],"text":{"*":
+             "<div class=\"mw-parser-output\"><div class=\"hatnote\">Not to be confused with Pac-Man.</div><table class=\"infobox\"><tr><td>Written in C</td></tr></table><p>A package manager.<sup class=\"reference\">[1]</sup></p><div class=\"mw-references-wrap\"><ol class=\"references\"><li>Retrieved 2024.</li></ol></div></div>"}}}
+            """
+        )
+
+        val result = api.client.handleGetPageSummary("Pacman").getOrThrow()
+
+        assertEquals("A package manager.", result.summary)
+    }
+
+    @Test
+    fun `handleGetPageSummary keeps a lead section that consists only of a table`() = runTest {
+        val api = FakeMediaWikiApi(
+            NO_EXTRACT,
+            """
+            {"parse":{"title":"Pacman","pageid":1,"redirects":[],"text":{"*":
+             "<table><tr><td>Welcome to the wiki!</td></tr></table>"}}}
+            """
+        )
+
+        val result = api.client.handleGetPageSummary("Pacman").getOrThrow()
+
+        assertEquals("Welcome to the wiki!", result.summary)
+    }
+
+    @Test
     fun `handleGetPageSummary fails when the page does not exist`() = runTest {
         val api = FakeMediaWikiApi(
             """{"batchcomplete":true,"query":{"pages":[{"ns":0,"title":"Nope zzz","missing":true}]}}"""
@@ -119,6 +170,8 @@ class PageSummaryClientTest {
     }
 
     private companion object {
+        const val NO_EXTRACT =
+            """{"batchcomplete":true,"query":{"pages":[{"pageid":1,"ns":0,"title":"Pacman"}]}}"""
         const val LEAD_SECTION =
             """{"parse":{"title":"Pacman","pageid":1,"redirects":[],"text":{"*":"<p>A <b>package</b> manager.</p>"}}}"""
     }

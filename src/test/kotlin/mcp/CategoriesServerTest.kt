@@ -42,10 +42,11 @@ class CategoriesServerTest {
             .callTool("get_category_members", buildJsonObject { put("category", "Fish") })
 
         assertEquals<JsonElement?>(Json.parseToJsonElement("""{"members":[]}"""), result.structuredContent)
+        assertEquals(50, wikiClient.requestedLimit) // The default stated in the tool's input schema
     }
 
     @Test
-    fun `get_category_members passes limit and cursor to the client`() = runTest {
+    fun `get_category_members passes its arguments to the client`() = runTest {
         connectedClient(wikiClient).callTool(
             "get_category_members",
             buildJsonObject {
@@ -55,6 +56,7 @@ class CategoriesServerTest {
             }
         )
 
+        assertEquals("Fish", wikiClient.requestedCategory)
         assertEquals(7, wikiClient.requestedLimit)
         assertEquals("page|1", wikiClient.requestedCursor)
     }
@@ -70,6 +72,7 @@ class CategoriesServerTest {
             Json.parseToJsonElement("""{"title":"Salmon","categories":["Category:Fall fish"]}"""),
             result.structuredContent
         )
+        assertEquals("Salmon", wikiClient.requestedPageTitle)
     }
 
     @Test

@@ -13,7 +13,8 @@ data class QueryPagesResult(
 
 @Serializable
 data class QueryPagesContinuation(
-    val plcontinue: String? = null
+    val plcontinue: String? = null,
+    val lhcontinue: String? = null
 )
 
 @Serializable
@@ -31,7 +32,9 @@ data class QueryPage(
     val canonicalUrl: String? = null,
     val extract: String? = null,
     val categories: List<TitleReference> = emptyList(),
-    val links: List<TitleReference> = emptyList()
+    val links: List<TitleReference> = emptyList(),
+    @SerialName("linkshere")
+    val linksHere: List<TitleReference> = emptyList()
 )
 
 @Serializable

@@ -16,7 +16,7 @@ class FindPageTitlesTool(
     override fun createTool(): Tool = Tool(
         name = "find_page_titles",
         title = "Find Wiki Page Titles",
-        description = "Find ${envConfigProvider.wikiName()} pages whose title starts with the given text. " +
+        description = "Find ${envConfigProvider.wikiName()} pages by the beginning of their title. " +
             "Use it to get the exact title that the page tools need. To search page text, use search_wiki",
         inputSchema = ToolSchema(
             properties = buildJsonObject {
@@ -38,7 +38,12 @@ class FindPageTitlesTool(
             properties = buildJsonObject {
                 put("results", buildJsonObject {
                     put("type", "array")
-                    put("description", "Matching pages, best match first. Redirects are replaced by their target")
+                    put(
+                        "description",
+                        "Matching pages, not always in order of relevance. Redirects are replaced by their target, " +
+                            "so a title may not start with the query. If the page you want is missing, " +
+                            "use a longer query or a higher limit"
+                    )
                     put("items", buildJsonObject {
                         put("type", "object")
                         put("properties", buildJsonObject {
