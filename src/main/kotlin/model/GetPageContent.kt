@@ -14,7 +14,7 @@ data class GetPageContentInput(
 data class GetPageContentOutput(
     val title: String,
     val content: String,
-    val url: String,
+    val url: String? = null,
     @SerialName("word_count")
     val wordCount: Int
 )

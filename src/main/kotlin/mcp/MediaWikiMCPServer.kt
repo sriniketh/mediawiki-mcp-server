@@ -119,17 +119,16 @@ class MediaWikiMCPServer(
             val input = Json.decodeFromJsonElement<GetPageContentInput>(request.arguments ?: buildJsonObject {})
             logger.info { "Received get_page_content tool request for page title: '${input.title}', section: ${input.section}" }
 
-            wikiClient.handleGetPageContent(input.title, input.section).mapCatching { pageContent ->
-                pageContent to wikiClient.handleGetPageUrl(pageContent.title).getOrThrow()
-            }.fold(
-                onSuccess = { (pageContent, pageUrl) ->
+            wikiClient.handleGetPageContent(input.title, input.section).fold(
+                onSuccess = { pageContent ->
                     logger.info { "Successfully fetched content for page title: '${input.title}'" }
                     val htmlContent = pageContent.text["*"].orEmpty()
                     val cleanContent = htmlContent.cleanHtmlContent()
                     val result = GetPageContentOutput(
                         title = pageContent.title,
                         content = cleanContent,
-                        url = pageUrl,
+                        // The content is still useful without its URL, so a failed lookup only leaves the URL out.
+                        url = wikiClient.handleGetPageUrl(pageContent.title).getOrNull(),
                         wordCount = cleanContent.split("\\s+".toRegex()).count { it.isNotEmpty() }
                     )
                     val response = Json.encodeToJsonElement(result).jsonObject

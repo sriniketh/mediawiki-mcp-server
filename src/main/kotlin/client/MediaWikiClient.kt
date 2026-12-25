@@ -142,7 +142,7 @@ class MediaWikiClientImpl(
                 parameter("prop", "info")
                 parameter("inprop", "url")
             }
-            checkNotNull(page.canonicalUrl) { "The wiki returned no URL for the page '${page.title}'." }
+            checkNotNull(page.fullUrl) { "The wiki returned no URL for the page '${page.title}'." }
         }.onFailure { error ->
             logger.error(error) { "Failed to fetch URL for page title: '$pageTitle', error: ${error.message}" }
         }
