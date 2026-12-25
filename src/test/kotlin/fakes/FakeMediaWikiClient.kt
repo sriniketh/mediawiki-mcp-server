@@ -23,6 +23,10 @@ class FakeMediaWikiClient : MediaWikiClient {
         private set
     var requestedQuery: String? = null
         private set
+    var requestedCategory: String? = null
+        private set
+    var requestedPageTitle: String? = null
+        private set
     var requestedLimit: Int? = null
         private set
     var requestedCursor: String? = null
@@ -93,12 +97,14 @@ class FakeMediaWikiClient : MediaWikiClient {
         limit: Int,
         cursor: String?
     ): Result<CategoryMembers> {
+        requestedCategory = category
         requestedLimit = limit
         requestedCursor = cursor
         return categoryMembersResult ?: Result.success(CategoryMembers(members = emptyList()))
     }
 
     override suspend fun handleGetPageCategories(pageTitle: String): Result<PageCategories> {
+        requestedPageTitle = pageTitle
         return pageCategoriesResult ?: Result.success(PageCategories(title = pageTitle, categories = emptyList()))
     }
 }

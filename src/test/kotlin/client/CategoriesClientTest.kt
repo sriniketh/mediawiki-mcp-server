@@ -85,6 +85,18 @@ class CategoriesClientTest {
     }
 
     @Test
+    fun `handleGetCategoryMembers adds the namespace when the name starts like a link to another wiki`() = runTest {
+        val api = FakeMediaWikiApi(
+            """{"error":{"code":"invalidtitle","info":"Bad title \"Wikipedia: Foo\".","docref":""}}""",
+            NO_MEMBERS
+        )
+
+        api.client.handleGetCategoryMembers("Wikipedia: Foo", 5, cursor = null).getOrThrow()
+
+        assertEquals(listOf<String?>("Wikipedia: Foo", "Category:Wikipedia: Foo"), api.requests.map { it["cmtitle"] })
+    }
+
+    @Test
     fun `handleGetCategoryMembers does not retry other API errors`() = runTest {
         val api = FakeMediaWikiApi("""{"error":{"code":"badcontinue","info":"Invalid continue param.","docref":""}}""")
 

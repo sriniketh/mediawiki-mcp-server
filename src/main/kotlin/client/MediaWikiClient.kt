@@ -214,7 +214,8 @@ class MediaWikiClientImpl(
                 try {
                     fetchCategoryMembers(category, limit, cursor)
                 } catch (error: MediaWikiApiException) {
-                    if (error.code != "invalidcategory") throw error
+                    // "invalidtitle" means that the text before the colon is a prefix for another wiki.
+                    if (error.code !in setOf("invalidcategory", "invalidtitle")) throw error
                     fetchCategoryMembers(prefixedCategory, limit, cursor)
                 }
             }
