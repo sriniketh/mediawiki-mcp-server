@@ -17,6 +17,8 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     var requestedSection: Int? = null
         private set
+    var requestedQuery: String? = null
+        private set
     var requestedLimit: Int? = null
         private set
 
@@ -67,6 +69,7 @@ class FakeMediaWikiClient : MediaWikiClient {
     }
 
     override suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>> {
+        requestedQuery = query
         requestedLimit = limit
         return pageTitlesResult ?: Result.success(emptyList())
     }
