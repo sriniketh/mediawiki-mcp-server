@@ -33,7 +33,8 @@ class GetPageSummaryTool(
                 })
                 put("summary", buildJsonObject {
                     put("type", "string")
-                    put("description", "Text before the first heading. Empty when the page has no introduction")
+                    put("description", "Text before the first heading. Lists and tables may be left out; " +
+                        "get_page_content with section 0 has them. Empty when the page has no introduction")
                 })
             },
             required = listOf("title", "summary")
