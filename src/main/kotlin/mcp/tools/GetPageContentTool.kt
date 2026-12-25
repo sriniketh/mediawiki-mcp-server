@@ -26,7 +26,7 @@ class GetPageContentTool(
                     put("minimum", 0)
                     put(
                         "description",
-                        "Index of the only section to return, from get_page_sections. " +
+                        "Index of the section to return, from get_page_sections. Includes its subsections. " +
                             "0 is the lead before the first heading. Omit for the full page"
                     )
                 })

@@ -11,7 +11,11 @@ fun String.cleanHtmlContent(): String {
         return ""
     }
 
-    return Jsoup.parse(this)
+    val document = Jsoup.parse(this)
+    // A section parsed on its own reports references defined in other sections as errors.
+    document.select(".mw-ext-cite-error").remove()
+
+    return document
         .select("body")
         .text()
         .replace("\\s+".toRegex(), " ")
