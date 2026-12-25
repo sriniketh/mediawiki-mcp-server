@@ -20,5 +20,11 @@ data class QueryPage(
     val missing: Boolean = false,
     @SerialName("invalidreason")
     val invalidReason: String? = null,
-    val extract: String? = null
+    val extract: String? = null,
+    val categories: List<TitleReference> = emptyList()
+)
+
+@Serializable
+data class TitleReference(
+    val title: String
 )

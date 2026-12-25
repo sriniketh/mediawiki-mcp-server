@@ -16,6 +16,8 @@ client for HTTP requests.
 - `get_page_content`: Retrieve the content of a specific page, or of a single section of it
 - `get_page_sections`: List the sections of a specific page
 - `get_page_summary`: Retrieve the introduction of a specific page
+- `get_page_categories`: List the categories of a specific page
+- `get_category_members`: List the pages, subcategories and files in a category
 
 ## Build Steps
 

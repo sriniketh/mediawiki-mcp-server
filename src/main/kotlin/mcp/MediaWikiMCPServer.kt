@@ -5,6 +5,8 @@ import com.sriniketh.client.MediaWikiClient
 import com.sriniketh.client.MediaWikiClientImpl
 import com.sriniketh.model.FindPageTitlesInput
 import com.sriniketh.model.FindPageTitlesOutput
+import com.sriniketh.model.GetCategoryMembersInput
+import com.sriniketh.model.GetPageCategoriesInput
 import com.sriniketh.model.GetPageContentInput
 import com.sriniketh.model.GetPageContentOutput
 import com.sriniketh.model.GetPageSectionsInput
@@ -12,6 +14,8 @@ import com.sriniketh.model.GetPageSummaryInput
 import com.sriniketh.model.SearchWikiInput
 import com.sriniketh.model.SearchWikiOutput
 import com.sriniketh.mcp.tools.FindPageTitlesTool
+import com.sriniketh.mcp.tools.GetCategoryMembersTool
+import com.sriniketh.mcp.tools.GetPageCategoriesTool
 import com.sriniketh.mcp.tools.GetPageContentTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
 import com.sriniketh.mcp.tools.GetPageSummaryTool
@@ -51,6 +55,8 @@ class MediaWikiMCPServer(
     private val getPageSectionsTool: MediaWikiTool = GetPageSectionsTool(),
     private val getPageSummaryTool: MediaWikiTool = GetPageSummaryTool(),
     private val findPageTitlesTool: MediaWikiTool = FindPageTitlesTool(),
+    private val getCategoryMembersTool: MediaWikiTool = GetCategoryMembersTool(),
+    private val getPageCategoriesTool: MediaWikiTool = GetPageCategoriesTool(),
     private val envConfigProvider: EnvConfigProvider = EnvConfigProviderImpl(),
     buildConfigProvider: BuildConfigProvider = BuildConfigProviderImpl()
 ) {
@@ -155,6 +161,20 @@ class MediaWikiMCPServer(
             wikiClient.handleFindPageTitles(input.query, input.limit)
                 .map { titles -> FindPageTitlesOutput(titles) }
                 .toCallToolResult("Error occurred while finding page titles")
+        }
+
+        server.addTool(getCategoryMembersTool.createTool()) { request ->
+            val input = Json.decodeFromJsonElement<GetCategoryMembersInput>(request.arguments ?: buildJsonObject {})
+            logger.info { "Received get_category_members tool request for category: '${input.category}' with limit: ${input.limit}" }
+            wikiClient.handleGetCategoryMembers(input.category, input.limit, input.cursor)
+                .toCallToolResult("Error occurred while fetching category members")
+        }
+
+        server.addTool(getPageCategoriesTool.createTool()) { request ->
+            val input = Json.decodeFromJsonElement<GetPageCategoriesInput>(request.arguments ?: buildJsonObject {})
+            logger.info { "Received get_page_categories tool request for page title: '${input.title}'" }
+            wikiClient.handleGetPageCategories(input.title)
+                .toCallToolResult("Error occurred while fetching page categories")
         }
 
         logger.info { "Setting up transport and connecting server..." }

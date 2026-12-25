@@ -1,7 +1,10 @@
 package com.sriniketh.client
 
+import com.sriniketh.model.CategoryMembers
+import com.sriniketh.model.CategoryMembersResult
 import com.sriniketh.model.GetPageContentParsedResult
 import com.sriniketh.model.GetPageSectionsParsedResult
+import com.sriniketh.model.PageCategories
 import com.sriniketh.model.PageContent
 import com.sriniketh.model.PageSection
 import com.sriniketh.model.PageSections
@@ -48,6 +51,8 @@ interface MediaWikiClient {
     suspend fun handleGetPageSections(pageTitle: String): Result<PageSections>
     suspend fun handleGetPageSummary(pageTitle: String): Result<PageSummary>
     suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>>
+    suspend fun handleGetCategoryMembers(category: String, limit: Int, cursor: String?): Result<CategoryMembers>
+    suspend fun handleGetPageCategories(pageTitle: String): Result<PageCategories>
 }
 
 class MediaWikiClientImpl(
@@ -193,6 +198,64 @@ class MediaWikiClientImpl(
             logger.error(error) { "Failed to find page titles for query: '$query', error: ${error.message}" }
         }
     }
+
+    override suspend fun handleGetCategoryMembers(
+        category: String,
+        limit: Int,
+        cursor: String?
+    ): Result<CategoryMembers> {
+        logger.info { "Fetching members of category: '$category' with limit: $limit" }
+        return runCatching {
+            val prefixedCategory = "Category:$category"
+            val response = if (':' !in category) {
+                fetchCategoryMembers(prefixedCategory, limit, cursor)
+            } else {
+                // Only the wiki knows whether the text before the colon is its (localized) category namespace.
+                try {
+                    fetchCategoryMembers(category, limit, cursor)
+                } catch (error: MediaWikiApiException) {
+                    // "invalidtitle" means that the text before the colon is a prefix for another wiki.
+                    if (error.code !in setOf("invalidcategory", "invalidtitle")) throw error
+                    fetchCategoryMembers(prefixedCategory, limit, cursor)
+                }
+            }
+            CategoryMembers(
+                members = response.query.categoryMembers,
+                nextCursor = response.continuation?.cmcontinue
+            )
+        }.onSuccess { result ->
+            logger.info { "Fetched ${result.members.size} members of category: '$category'" }
+        }.onFailure { error ->
+            logger.error(error) { "Failed to fetch members of category: '$category', error: ${error.message}" }
+        }
+    }
+
+    override suspend fun handleGetPageCategories(pageTitle: String): Result<PageCategories> {
+        logger.info { "Fetching categories for page title: '$pageTitle'" }
+        return runCatching {
+            val page = fetchPage(pageTitle) {
+                parameter("prop", "categories")
+                parameter("clshow", "!hidden")
+                parameter("cllimit", "max")
+            }
+            PageCategories(title = page.title, categories = page.categories.map { it.title })
+        }.onSuccess { result ->
+            logger.info { "Fetched ${result.categories.size} categories for page title: '$pageTitle'" }
+        }.onFailure { error ->
+            logger.error(error) { "Failed to fetch categories for page title: '$pageTitle', error: ${error.message}" }
+        }
+    }
+
+    private suspend fun fetchCategoryMembers(title: String, limit: Int, cursor: String?): CategoryMembersResult =
+        fetch {
+            parameter("action", "query")
+            parameter("list", "categorymembers")
+            parameter("cmtitle", title)
+            parameter("cmlimit", limit)
+            parameter("cmprop", "title|type")
+            parameter("cmcontinue", cursor)
+            parameter("formatversion", 2)
+        }
 
     private suspend fun fetchPage(pageTitle: String, parameters: HttpRequestBuilder.() -> Unit): QueryPage {
         val pages = fetch<QueryPagesResult> {
