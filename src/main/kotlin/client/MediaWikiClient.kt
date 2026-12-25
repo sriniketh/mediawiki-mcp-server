@@ -1,11 +1,14 @@
 package com.sriniketh.client
 
+import com.sriniketh.model.BacklinksResult
 import com.sriniketh.model.CategoryMembers
 import com.sriniketh.model.CategoryMembersResult
 import com.sriniketh.model.GetPageContentParsedResult
 import com.sriniketh.model.GetPageSectionsParsedResult
+import com.sriniketh.model.PageBacklinks
 import com.sriniketh.model.PageCategories
 import com.sriniketh.model.PageContent
+import com.sriniketh.model.PageLinks
 import com.sriniketh.model.PageSection
 import com.sriniketh.model.PageSections
 import com.sriniketh.model.PageSummary
@@ -52,6 +55,8 @@ interface MediaWikiClient {
     suspend fun handleFindPageTitles(query: String, limit: Int): Result<List<PageTitle>>
     suspend fun handleGetCategoryMembers(category: String, limit: Int, cursor: String?): Result<CategoryMembers>
     suspend fun handleGetPageCategories(pageTitle: String): Result<PageCategories>
+    suspend fun handleGetPageLinks(pageTitle: String, limit: Int, cursor: String?): Result<PageLinks>
+    suspend fun handleGetPageBacklinks(pageTitle: String, limit: Int, cursor: String?): Result<PageBacklinks>
 }
 
 class MediaWikiClientImpl(
@@ -242,6 +247,56 @@ class MediaWikiClientImpl(
         }
     }
 
+    override suspend fun handleGetPageLinks(pageTitle: String, limit: Int, cursor: String?): Result<PageLinks> {
+        logger.info { "Fetching links for page title: '$pageTitle' with limit: $limit" }
+        return runCatching {
+            val response = fetchPages(pageTitle) {
+                parameter("prop", "links")
+                parameter("plnamespace", 0)
+                parameter("pllimit", limit)
+                parameter("plcontinue", cursor)
+            }
+            val page = response.singlePage(pageTitle)
+            PageLinks(
+                title = page.title,
+                links = page.links.map { it.title },
+                nextCursor = response.continuation?.plcontinue
+            )
+        }.onSuccess { result ->
+            logger.info { "Fetched ${result.links.size} links for page title: '$pageTitle'" }
+        }.onFailure { error ->
+            logger.error(error) { "Failed to fetch links for page title: '$pageTitle', error: ${error.message}" }
+        }
+    }
+
+    override suspend fun handleGetPageBacklinks(
+        pageTitle: String,
+        limit: Int,
+        cursor: String?
+    ): Result<PageBacklinks> {
+        logger.info { "Fetching backlinks for page title: '$pageTitle' with limit: $limit" }
+        return runCatching {
+            val response = fetch<BacklinksResult> {
+                parameter("action", "query")
+                parameter("list", "backlinks")
+                parameter("bltitle", pageTitle)
+                parameter("blnamespace", 0)
+                parameter("blfilterredir", "nonredirects")
+                parameter("bllimit", limit)
+                parameter("blcontinue", cursor)
+                parameter("formatversion", 2)
+            }
+            PageBacklinks(
+                backlinks = response.query.backlinks.map { it.title },
+                nextCursor = response.continuation?.blcontinue
+            )
+        }.onSuccess { result ->
+            logger.info { "Fetched ${result.backlinks.size} backlinks for page title: '$pageTitle'" }
+        }.onFailure { error ->
+            logger.error(error) { "Failed to fetch backlinks for page title: '$pageTitle', error: ${error.message}" }
+        }
+    }
+
     private suspend fun fetchCategoryMembers(title: String, limit: Int, cursor: String?): CategoryMembersResult =
         fetch {
             parameter("action", "query")
@@ -253,15 +308,20 @@ class MediaWikiClientImpl(
             parameter("formatversion", 2)
         }
 
-    private suspend fun fetchPage(pageTitle: String, parameters: HttpRequestBuilder.() -> Unit): QueryPage {
-        val pages = fetch<QueryPagesResult> {
+    private suspend fun fetchPage(pageTitle: String, parameters: HttpRequestBuilder.() -> Unit): QueryPage =
+        fetchPages(pageTitle, parameters).singlePage(pageTitle)
+
+    private suspend fun fetchPages(pageTitle: String, parameters: HttpRequestBuilder.() -> Unit): QueryPagesResult =
+        fetch {
             parameter("action", "query")
             parameter("titles", pageTitle)
             parameter("redirects", true)
             parameter("formatversion", 2)
             parameters()
-        }.query.pages
-        val page = pages.singleOrNull() ?: error("'$pageTitle' is not the title of a single page on this wiki.")
+        }
+
+    private fun QueryPagesResult.singlePage(pageTitle: String): QueryPage {
+        val page = query.pages.singleOrNull() ?: error("'$pageTitle' is not the title of a single page on this wiki.")
         page.invalidReason?.let { error(it) }
         check(!page.missing) { "The page '${page.title}' doesn't exist." }
         return page

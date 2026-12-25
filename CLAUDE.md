@@ -30,6 +30,8 @@ src/main/kotlin/
 │       ├── GetPageContentTool.kt  # get_page_content tool definition
 │       ├── GetPageSectionsTool.kt # get_page_sections tool definition
 │       ├── GetPageSummaryTool.kt  # get_page_summary tool definition
+│       ├── GetPageLinksTool.kt    # get_page_links tool definition
+│       ├── GetPageBacklinksTool.kt # get_page_backlinks tool definition
 │       ├── GetPageCategoriesTool.kt # get_page_categories tool definition
 │       └── GetCategoryMembersTool.kt # get_category_members tool definition
 ├── model/
@@ -39,6 +41,7 @@ src/main/kotlin/
 │   ├── GetPageSections.kt         # Page sections request/response models
 │   ├── GetPageSummary.kt          # Page summary request/response models
 │   ├── Categories.kt              # Category request/response models
+│   ├── PageLinks.kt               # Links and backlinks request/response models
 │   └── QueryPages.kt              # Shared response model for action=query on given titles
 └── utils/
     ├── BuildConfigProvider.kt     # App version from gradle buildConfig

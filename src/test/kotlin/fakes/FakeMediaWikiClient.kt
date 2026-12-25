@@ -2,8 +2,10 @@ package fakes
 
 import com.sriniketh.client.MediaWikiClient
 import com.sriniketh.model.CategoryMembers
+import com.sriniketh.model.PageBacklinks
 import com.sriniketh.model.PageCategories
 import com.sriniketh.model.PageContent
+import com.sriniketh.model.PageLinks
 import com.sriniketh.model.PageSections
 import com.sriniketh.model.PageSummary
 import com.sriniketh.model.PageTitle
@@ -18,6 +20,8 @@ class FakeMediaWikiClient : MediaWikiClient {
     private var pageTitlesResult: Result<List<PageTitle>>? = null
     private var categoryMembersResult: Result<CategoryMembers>? = null
     private var pageCategoriesResult: Result<PageCategories>? = null
+    private var pageLinksResult: Result<PageLinks>? = null
+    private var pageBacklinksResult: Result<PageBacklinks>? = null
 
     var requestedSection: Int? = null
         private set
@@ -52,6 +56,14 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     fun setPageCategoriesResult(result: Result<PageCategories>) {
         pageCategoriesResult = result
+    }
+
+    fun setPageLinksResult(result: Result<PageLinks>) {
+        pageLinksResult = result
+    }
+
+    fun setPageBacklinksResult(result: Result<PageBacklinks>) {
+        pageBacklinksResult = result
     }
 
     override suspend fun handleSearch(query: String, limit: Int): Result<List<WikiPage>> {
@@ -97,5 +109,21 @@ class FakeMediaWikiClient : MediaWikiClient {
 
     override suspend fun handleGetPageCategories(pageTitle: String): Result<PageCategories> {
         return pageCategoriesResult ?: Result.success(PageCategories(title = pageTitle, categories = emptyList()))
+    }
+
+    override suspend fun handleGetPageLinks(pageTitle: String, limit: Int, cursor: String?): Result<PageLinks> {
+        requestedLimit = limit
+        requestedCursor = cursor
+        return pageLinksResult ?: Result.success(PageLinks(title = pageTitle, links = emptyList()))
+    }
+
+    override suspend fun handleGetPageBacklinks(
+        pageTitle: String,
+        limit: Int,
+        cursor: String?
+    ): Result<PageBacklinks> {
+        requestedLimit = limit
+        requestedCursor = cursor
+        return pageBacklinksResult ?: Result.success(PageBacklinks(backlinks = emptyList()))
     }
 }

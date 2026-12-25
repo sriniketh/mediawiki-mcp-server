@@ -5,6 +5,8 @@ import com.sriniketh.mcp.tools.FindPageTitlesTool
 import com.sriniketh.mcp.tools.GetCategoryMembersTool
 import com.sriniketh.mcp.tools.GetPageCategoriesTool
 import com.sriniketh.mcp.tools.GetPageContentTool
+import com.sriniketh.mcp.tools.GetPageLinksTool
+import com.sriniketh.mcp.tools.GetPageBacklinksTool
 import com.sriniketh.mcp.tools.GetPageSectionsTool
 import com.sriniketh.mcp.tools.GetPageSummaryTool
 import com.sriniketh.mcp.tools.MediaWikiTool
@@ -57,7 +59,9 @@ class MediaWikiMCPServerTest {
                 "get_page_summary",
                 "find_page_titles",
                 "get_category_members",
-                "get_page_categories"
+                "get_page_categories",
+                "get_page_links",
+                "get_page_backlinks"
             ),
             tools.tools.map { it.name }.toSet()
         )
@@ -385,6 +389,8 @@ class MediaWikiMCPServerTest {
             findPageTitlesTool = FindPageTitlesTool(envConfigProvider),
             getCategoryMembersTool = GetCategoryMembersTool(envConfigProvider),
             getPageCategoriesTool = GetPageCategoriesTool(envConfigProvider),
+            getPageLinksTool = GetPageLinksTool(envConfigProvider),
+            getPageBacklinksTool = GetPageBacklinksTool(envConfigProvider),
             envConfigProvider = envConfigProvider,
             buildConfigProvider = FakeBuildConfigProvider()
         )
@@ -408,6 +414,8 @@ class MediaWikiMCPServerTest {
             findPageTitlesTool = FindPageTitlesTool(envConfigProvider),
             getCategoryMembersTool = GetCategoryMembersTool(envConfigProvider),
             getPageCategoriesTool = GetPageCategoriesTool(envConfigProvider),
+            getPageLinksTool = GetPageLinksTool(envConfigProvider),
+            getPageBacklinksTool = GetPageBacklinksTool(envConfigProvider),
             envConfigProvider = envConfigProvider,
             buildConfigProvider = FakeBuildConfigProvider()
         )
