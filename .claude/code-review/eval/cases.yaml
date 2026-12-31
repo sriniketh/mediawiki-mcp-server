@@ -1,0 +1,46 @@
+cases:
+  - name: sha-8ec380d
+    base: 4071112af81a8530f9a4629be95bcfdca6dc34bd
+    head: 8ec380ddbf2d8d4a3d8ad4da18085484d1e6e159
+    expected_findings:
+      - file: src/main/kotlin/mcp/MediaWikiMCPServer.kt
+        line: 101
+        severity: important
+        summary: "The page `url` is broken for every wiki, because it interpolates Ktor's `URLProtocol` object, whose text is not the scheme name. It also drops path prefixes such as `/wiki/`."
+        failure_scenario: "With the API at `https://wiki.example.org/w/api.php`, the page \"Blue Whale\" returns `URLProtocol(name=https, defaultPort=443)://wiki.example.org/Blue_Whale`."
+    source: fixed in PR 123
+  - name: pr-78
+    base: 88df2361208cbc83fab73fbd16670c8791c9295f
+    head: 7811ec18851f7afa2c80ac37163b4b7531d63f5c
+    expected_findings:
+      - file: src/main/kotlin/mcp/MediaWikiMCPServer.kt
+        line: 126
+        severity: important
+        summary: "Failed calls now return `{error}` as `structuredContent`, which breaks the tool's `outputSchema`. Clients that validate it reject the result and hide the real error."
+        failure_scenario: "`get_page_content` for a page that doesn't exist returns only `error`, while the schema requires `title`, `content`, `url` and `word_count`. The client reports a schema mismatch instead of the failed fetch."
+    source: fixed in PR 85
+  - name: pr-81
+    base: 0c0d7da4fc981f0d803f7bc69164655a0345eff7
+    head: 917dac6ffd404f8b7c01e67c72007026c2dbd8c3
+    expected_findings:
+      - file: src/main/kotlin/mcp/tools/SearchTool.kt
+        line: 70
+        severity: important
+        summary: "The schema requires `snippet`, `sectiontitle`, `categorysnippet` and `wordcount`, but these are nullable in `WikiPage` and left out of the JSON when null. Clients that validate it reject normal searches."
+        failure_scenario: "A search for \"whale\" matches body text, so the result has no `sectiontitle`. The client rejects the whole response."
+    source: fixed in PR 84
+  - name: sha-eab28b8
+    base: c2dc85f29fe0e0fb0fbbcb8049cd12c14a3eb3bd
+    head: eab28b864bc38b272e4a7e4bbfe66e129efdaedf
+    expected_findings: []
+    source: healthy PR for sha-8ec380d
+  - name: pr-29
+    base: 29aae13a91abe219837e9d03c5346e1950575009
+    head: b13be19a8b174b9405b223227d407c73780c925a
+    expected_findings: []
+    source: healthy PR for PR 78
+  - name: sha-d686638
+    base: e7ea633ba42f8d3a7ec71133860d6f081e609c2c
+    head: d686638da183f54d25a46edc46101908801342b5
+    expected_findings: []
+    source: healthy PR for PR 81
